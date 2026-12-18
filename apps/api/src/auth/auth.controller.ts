@@ -61,18 +61,9 @@ export class AuthController {
       };
     }
 
-    const adminEmail = (process.env.ADMIN_EMAIL || process.env.OWNER_EMAIL || 'stephenoderinde@gmail.com').toLowerCase();
-    const isStephenAdmin = dbUser.email.toLowerCase() === adminEmail;
-
-    if (isStephenAdmin && (dbUser.role !== 'Owner' || dbUser.status !== 'ACTIVE')) {
-      this.prisma.user.update({
-        where: { id: dbUser.id },
-        data: { role: 'Owner', status: 'ACTIVE' },
-      }).catch(() => {});
-    }
-
-    const resolvedRole = isStephenAdmin || dbUser.role === 'Owner' || (dbUser.role as string) === 'Admin' ? 'Admin' : 'Client';
-    const resolvedStatus = isStephenAdmin ? 'ACTIVE' : dbUser.status;
+    // Role is decided by the auth guard: only the ADMIN_EMAIL account is Admin.
+    const resolvedRole = user.role === 'Owner' ? 'Admin' : 'Client';
+    const resolvedStatus = dbUser.status;
 
     return {
       id: dbUser.id,
@@ -159,96 +150,15 @@ export class AuthController {
     return { status: 'ACTIVE', projectId: invitation.projectId };
   }
 
+  /**
+   * Called by the sign-up screens after Clerk verifies the new user's email. The account itself is
+   * created by ClerkAuthGuard from the verified Clerk session (as PENDING_APPROVAL, awaiting the
+   * admin); nothing in the request body is trusted. Returns the account's approval status.
+   */
   @Post('register-client')
   @HttpCode(HttpStatus.OK)
-  async registerClient(@Body() body: { email: string; name?: string; clerkUserId?: string }) {
-    if (!body?.email) {
-      return { success: false, message: 'Email is required' };
-    }
-
-    const email = body.email.toLowerCase().trim();
-    const adminEmail = (
-      process.env.ADMIN_EMAIL ||
-      process.env.OWNER_EMAIL ||
-      'stephenoderinde@gmail.com'
-    ).toLowerCase();
-
-    if (!process.env.DATABASE_URL) {
-      return { success: true, status: 'PENDING_APPROVAL' };
-    }
-
-    const isStephen = email === adminEmail;
-    const name = body.name?.trim() || null;
-    const clerkUserId = body.clerkUserId || `clerk_${Date.now()}`;
-
-    // Find if user already exists
-    let user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          ...(body.clerkUserId ? [{ clerkUserId: body.clerkUserId }] : []),
-          { email },
-        ],
-      },
-    });
-
-    if (!user) {
-      user = await this.prisma.user.create({
-        data: {
-          clerkUserId,
-          email,
-          name: isStephen ? (name || 'Oderinde Stephen') : name,
-          role: isStephen ? 'Owner' : 'Client',
-          status: isStephen ? 'ACTIVE' : 'PENDING_APPROVAL',
-          mfaEnforced: isStephen,
-          profile: {
-            create: { timezone: 'Africa/Lagos' },
-          },
-        },
-      });
-
-      await this.prisma.auditLog.create({
-        data: {
-          actorId: user.id,
-          action: 'ClientRegistered',
-          targetType: 'User',
-          targetId: user.id,
-          metadata: {
-            message: isStephen
-              ? 'Admin account created'
-              : 'New client registration awaiting Admin approval',
-            clerkUserId,
-            email,
-          },
-        },
-      });
-
-      if (!isStephen) {
-        const owner = await this.prisma.user.findFirst({
-          where: {
-            OR: [{ role: 'Owner' }, { email: adminEmail }],
-          },
-        });
-
-        if (owner) {
-          await this.prisma.notification.create({
-            data: {
-              userId: owner.id,
-              type: 'SYSTEM_ALERT',
-              title: 'New Client Registration',
-              message: `${user.name || user.email} has registered and is awaiting your approval.`,
-              link: '/admin/clients',
-              data: { userId: user.id, email: user.email },
-            },
-          }).catch(() => {});
-        }
-      }
-    } else if (body.clerkUserId && user.clerkUserId !== body.clerkUserId) {
-      user = await this.prisma.user.update({
-        where: { id: user.id },
-        data: { clerkUserId: body.clerkUserId },
-      });
-    }
-
+  @UseGuards(ClerkAuthGuard)
+  async registerClient(@CurrentUser() user: AuthenticatedUser) {
     return {
       success: true,
       userId: user.id,

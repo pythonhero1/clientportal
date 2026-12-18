@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthenticatedUser } from '../../auth/decorators/current-user.decorator.js';
+import { isMockAuthAllowed } from '../../auth/mock-auth.js';
 
 @Injectable()
 export class DesignatedBillingContactGuard implements CanActivate {
@@ -21,7 +22,8 @@ export class DesignatedBillingContactGuard implements CanActivate {
       return true;
     }
 
-    if (!process.env.DATABASE_URL) {
+    // Database-free test mode only; a live server without a database must not grant access.
+    if (isMockAuthAllowed() && !process.env.DATABASE_URL) {
       if (
         user.id === 'client_c' ||
         request.headers['x-mock-billing-contact'] === 'false' ||

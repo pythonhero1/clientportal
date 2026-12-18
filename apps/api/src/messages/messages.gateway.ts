@@ -17,6 +17,10 @@ import { ConversationAccessGuard } from './guards/conversation-access.guard.js';
 import { SendMessageDto } from './dto/send-message.dto.js';
 import { SyncReconnectDto } from './dto/sync-reconnect.dto.js';
 import { AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
+import { isMockAuthAllowed } from '../auth/mock-auth.js';
+import { resolvePortalUser, verifyClerkSessionToken } from '../auth/portal-identity.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { resolveTestSocketIdentity } from './guards/ws-clerk-auth.guard.js';
 
 @WebSocketGateway({
   cors: {
@@ -32,95 +36,37 @@ export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect
   constructor(
     private messagesService: MessagesService,
     private conversationsService: ConversationsService,
+    private prisma: PrismaService,
   ) {}
 
   async handleConnection(client: Socket) {
     try {
-      const handshake = client.handshake;
-
-      // Extract user from mock headers/auth if test environment
-      if (process.env.NODE_ENV === 'test' || !process.env.CLERK_SECRET_KEY) {
-        const mockUserId =
-          handshake.headers['x-mock-user-id'] ||
-          handshake.auth?.['x-mock-user-id'] ||
-          client.handshake.query?.userId;
-
-        if (mockUserId) {
-          const mockRole =
-            handshake.headers['x-mock-role'] ||
-            handshake.auth?.['x-mock-role'] ||
-            (String(mockUserId).includes('owner') ? 'Owner' : 'Client');
-
-          client.data.user = {
-            id: String(mockUserId),
-            clerkUserId: `clerk_${mockUserId}`,
-            email: `${mockUserId}@example.com`,
-            name: `Mock ${mockUserId}`,
-            role: mockRole === 'Owner' ? 'Owner' : 'Client',
-            status: 'ACTIVE',
-            mfaEnforced: mockRole === 'Owner',
-          } as AuthenticatedUser;
-
-          // Join user-specific notification room
-          await client.join(`user:${client.data.user.id}`);
+      // Mock identities are accepted only in automated tests (see auth/mock-auth.ts)
+      if (isMockAuthAllowed()) {
+        const mockUser = resolveTestSocketIdentity(client);
+        if (mockUser) {
+          client.data.user = mockUser;
+          await client.join(`user:${mockUser.id}`);
           return;
         }
       }
 
+      // Identity comes only from a verified Clerk session token (see auth/portal-identity.ts).
+      const handshake = client.handshake;
       const authHeader =
-        handshake.headers['authorization'] ||
+        (handshake.headers['authorization'] as string | undefined) ||
         (handshake.auth?.token ? `Bearer ${handshake.auth.token}` : undefined);
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      const clerkUserId = await verifyClerkSessionToken(token);
+      const user = await resolvePortalUser(this.prisma, clerkUserId);
+      if (user.status !== 'ACTIVE') {
         client.disconnect(true);
         return;
       }
 
-      const token = authHeader.split(' ')[1];
-
-      if (token.startsWith('test_')) {
-        const role = token.includes('owner') ? 'Owner' : 'Client';
-        client.data.user = {
-          id: token,
-          clerkUserId: `clerk_${token}`,
-          email: `${token}@example.com`,
-          name: token,
-          role,
-          status: 'ACTIVE',
-          mfaEnforced: role === 'Owner',
-        } as AuthenticatedUser;
-
-        await client.join(`user:${client.data.user.id}`);
-        return;
-      }
-
-      if (process.env.CLERK_SECRET_KEY) {
-        const { createClerkClient } = await import('@clerk/backend');
-        const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
-        const verifiedToken = await clerk.authenticateRequest({
-          headers: { authorization: `Bearer ${token}` },
-        } as any);
-
-        if (!verifiedToken.isSignedIn) {
-          client.disconnect(true);
-          return;
-        }
-
-        const clerkUserId = verifiedToken.toAuth().userId;
-        client.data.user = {
-          id: clerkUserId,
-          clerkUserId,
-          email: 'user@example.com',
-          role: 'Client',
-          status: 'ACTIVE',
-          mfaEnforced: false,
-        } as AuthenticatedUser;
-
-        await client.join(`user:${client.data.user.id}`);
-        return;
-      }
-
-      client.disconnect(true);
+      client.data.user = user;
+      await client.join(`user:${user.id}`);
     } catch {
       client.disconnect(true);
     }

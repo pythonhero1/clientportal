@@ -22,7 +22,12 @@ export class ClerkWebhookService {
         throw new BadRequestException('Invalid webhook signature.');
       }
     } else {
-      // Offline / testing fallback without live webhook secret
+      // Unsigned events are accepted only in automated tests. Anywhere else, an unsigned
+      // "user.created" could attach someone else's login to an existing account.
+      if (process.env.NODE_ENV !== 'test') {
+        this.logger.error('CLERK_WEBHOOK_SIGNING_SECRET is not configured; rejecting webhook.');
+        throw new BadRequestException('Webhook signing is not configured.');
+      }
       try {
         evt = JSON.parse(rawBody.toString());
       } catch {

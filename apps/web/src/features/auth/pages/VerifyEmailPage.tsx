@@ -99,7 +99,10 @@ export const VerifyEmailPage: React.FC = () => {
           try {
             await fetch(`${API_BASE_URL}/api/auth/register-client`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
               body: JSON.stringify({
                 email: email.trim(),
                 clerkUserId: verifiedClerkUserId,

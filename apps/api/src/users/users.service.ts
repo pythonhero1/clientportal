@@ -111,7 +111,8 @@ export class UsersService {
         const emailObj = primary || emails[0];
         const primaryEmail = (emailObj?.emailAddress || emailObj?.email_address || '').trim().toLowerCase();
 
-        if (!primaryEmail) continue;
+        // Only Clerk-verified emails may create or link portal accounts (see auth/portal-identity.ts).
+        if (!primaryEmail || emailObj?.verification?.status !== 'verified') continue;
 
         const isStephen = primaryEmail === adminEmail;
         const firstName = cu.firstName || (cu as any).first_name || '';

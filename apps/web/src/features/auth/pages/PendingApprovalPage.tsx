@@ -10,10 +10,14 @@ export const PendingApprovalPage: React.FC = () => {
         const email =
           clerk.user.primaryEmailAddress?.emailAddress ||
           clerk.user.emailAddresses?.[0]?.emailAddress;
-        if (email) {
+        const token = await clerk.session?.getToken();
+        if (email && token) {
           fetch(`${API_BASE_URL}/api/auth/register-client`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
             body: JSON.stringify({
               email,
               name: clerk.user.fullName || undefined,

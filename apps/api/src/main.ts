@@ -2,6 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { assertAuthConfigured } from './auth/mock-auth.js';
 
 // Safely serialize BigInt values to JSON (e.g. Prisma BigInt byteSize fields)
 (BigInt.prototype as any).toJSON = function () {
@@ -10,6 +11,8 @@ import { AppModule } from './app.module.js';
 };
 
 async function bootstrap() {
+  assertAuthConfigured();
+
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
   });
