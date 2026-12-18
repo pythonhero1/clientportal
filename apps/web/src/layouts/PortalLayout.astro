@@ -1,0 +1,54 @@
+---
+// Shared document for every portal page, mirroring the website's SiteLayout.
+// The page body is the React portal, rendered in the browser as an island.
+import site from '../config/site.json';
+import '../styles/fonts.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const fullTitle = title === site.shortName ? site.name : `${title} | ${site.shortName}`;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f8fc" />
+    <title>{fullTitle}</title>
+    {!site.indexable && <meta name="robots" content="noindex, nofollow" />}
+    <link
+      rel="preload"
+      href="/fonts/font-UcCo3FwrK3iLTcviYwYZ8UA3.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/bricolage-grotesque-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="icon" type="image/avif" href="/favicon.avif" />
+    <!-- Apply the saved theme before first paint. Light is the default, as on the website. -->
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'system') {
+            t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

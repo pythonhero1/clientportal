@@ -1,0 +1,9 @@
+---
+// Unknown addresses still load the portal so React Router can show its own not-found screen.
+import PortalLayout from '../layouts/PortalLayout.astro';
+import PortalApp from '../App';
+---
+
+<PortalLayout title="Page not found">
+  <PortalApp client:only="react" />
+</PortalLayout>

@@ -33,7 +33,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         </div>
 
         <div style={headerRightStyle}>
-          <div style={securityBadgeStyle}>
+          <div className="auth-secure-badge" style={securityBadgeStyle}>
             SECURE CLIENT ACCESS
           </div>
           <button
@@ -134,6 +134,7 @@ const securityBadgeStyle: React.CSSProperties = {
   textTransform: 'uppercase',
   padding: '0.4rem 0.9rem',
   borderRadius: '9999px',
+  whiteSpace: 'nowrap',
 };
 
 const themeToggleStyle: React.CSSProperties = {
@@ -161,10 +162,10 @@ const cardStyle: React.CSSProperties = {
   width: '100%',
   maxWidth: '28rem',
   backgroundColor: 'var(--surface)',
-  borderRadius: '18px',
+  borderRadius: 'var(--radius-card)',
   padding: '2.5rem 2.25rem',
-  boxShadow: '0 12px 36px rgba(0, 0, 0, 0.45)',
-  border: 'none',
+  boxShadow: 'var(--float-shadow)',
+  border: '1px solid var(--border)',
   textAlign: 'left',
 };
 
@@ -181,6 +182,7 @@ const tagStyle: React.CSSProperties = {
 const titleStyle: React.CSSProperties = {
   fontSize: '1.75rem',
   fontWeight: 700,
+  lineHeight: 1.15,
   margin: '0 0 0.5rem 0',
   color: 'var(--text)',
   textAlign: 'left',

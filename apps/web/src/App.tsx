@@ -3,7 +3,12 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/feedback/ErrorBoundary';
 import { AppRoutes } from './routes/AppRoutes';
-import './styles/tokens.css';
+import { loadClerk } from './services/clerk-client';
+
+// Start loading Clerk as soon as the portal island runs, before the first screen asks for it.
+if (typeof window !== 'undefined') {
+  loadClerk().catch((err) => console.warn('[Clerk] Pre-init note:', err.message));
+}
 
 function App() {
   return (

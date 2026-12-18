@@ -14,8 +14,8 @@ export const Card: React.FC<CardProps> = ({
   return (
     <div
       className={cn(
-        'rounded-xl border border-[var(--border)] p-6 transition-colors text-left',
-        raised ? 'bg-[var(--surface-raised)] shadow-md' : 'bg-[var(--surface)] shadow-sm',
+        'rounded-[var(--radius-card)] border border-[var(--border)] p-6 transition-colors text-left',
+        raised ? 'bg-[var(--surface)] shadow-[var(--float-shadow)]' : 'bg-[var(--surface)] shadow-[var(--card-shadow)]',
         className
       )}
       {...props}
@@ -45,7 +45,7 @@ export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
   return (
     <h3
       className={cn(
-        'text-lg font-semibold leading-none tracking-tight text-[var(--text)]',
+        'font-[family-name:var(--font-display)] text-lg font-semibold leading-tight tracking-tight text-[var(--text)]',
         className
       )}
       {...props}

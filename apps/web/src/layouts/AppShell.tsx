@@ -213,11 +213,16 @@ export const AppShell: React.FC<AppShellProps> = ({
           </main>
 
           {/* App Footer */}
-          <footer className="h-10 px-6 border-t border-[var(--border)] bg-[var(--surface)] text-[var(--muted-text)] text-xs flex items-center justify-between shrink-0 select-none">
-            <span>&copy; 2026 Oderinde Stephen. All rights reserved.</span>
-            <div className="flex items-center gap-4">
+          <footer className="min-h-10 px-6 py-2.5 border-t border-[var(--border)] bg-[var(--surface)] text-[var(--muted-text)] text-xs flex flex-wrap items-center justify-between gap-x-4 gap-y-1 shrink-0 select-none">
+            <span>&copy; {new Date().getFullYear()} Oderinde Stephen. All rights reserved.</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>Timezone: Africa/Lagos</span>
-              <span className="font-semibold text-[var(--accent-cyan)]">Antigravity Portal</span>
+              <a
+                href="https://oderindestephen.com/"
+                className="font-semibold text-[var(--primary-link)] hover:underline"
+              >
+                oderindestephen.com
+              </a>
             </div>
           </footer>
         </div>

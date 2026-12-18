@@ -1,0 +1,8 @@
+{
+  "name": "Oderinde Stephen Client Portal",
+  "shortName": "Client Portal",
+  "origin": "https://portal.oderindestephen.com",
+  "websiteOrigin": "https://oderindestephen.com",
+  "apiOrigin": "https://api-portal.oderindestephen.com",
+  "indexable": false
+}

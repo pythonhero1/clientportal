@@ -24,15 +24,16 @@ describe('ThemeContext', () => {
     document.body.className = '';
   });
 
-  it('defaults to system and resolves according to matchMedia', () => {
+  it('defaults to light, matching the website', () => {
     render(
       <ThemeProvider>
         <TestConsumer />
       </ThemeProvider>
     );
 
-    expect(screen.getByTestId('theme').textContent).toBe('system');
-    expect(screen.getByTestId('resolved').textContent).toMatch(/dark|light/);
+    expect(screen.getByTestId('theme').textContent).toBe('light');
+    expect(screen.getByTestId('resolved').textContent).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 
   it('updates theme to light and updates data-theme attribute on document', () => {

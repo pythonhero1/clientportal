@@ -1,80 +1,117 @@
+/* Portal design tokens, matched to oderindestephen.com (website src/styles/theme.css):
+   midnight, electric blue, indigo and mint on a #f6f8fc canvas, Bricolage Grotesque headings,
+   Inter body text, 24px cards with soft deep shadows and gradient pill buttons.
+   Light is the default, as on the website. Every React screen reads these variables. */
+
 :root {
-  /* Semantic Tokens - Dark Theme (Authority from inspected screens in docs/DESIGN-SYSTEM.md) */
-  --canvas: #070B12;
-  --surface: #0B1320;
-  --surface-raised: #0B1423;
-  --inset-surface: #07101D;
-  --border: #24334B;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --text: #F5F7FB;
-  --muted-text: #919DB0;
-  --primary: #2F6DF6;
-  --primary-hover: #1D4ED8;
-  --primary-link: #4C91FF;
-  --accent-cyan: #38BDF8;
-  --focus-ring: #2F6DF6;
+  /* Website palette (names match the website's --tm-* tokens) */
+  --tm-midnight: #0a1324;
+  --tm-deep: #111f36;
+  --tm-canvas: #f6f8fc;
+  --tm-ink: #19253a;
+  --tm-ink-soft: #46536b;
+  --tm-electric: #568aff;
+  --tm-electric-ink: #2556cc;
+  --tm-indigo: #4a3fd0;
+  --tm-mint: #61e3ba;
+  --tm-mint-ink: #0f7a5a;
+  --tm-sky: #e3ecff;
 
-  /* Status Tokens */
-  --success-text: #24D7A1;
-  --success-bg: rgba(36, 215, 161, 0.1);
-  --success-border: rgba(36, 215, 161, 0.3);
+  --font-display: 'Bricolage Grotesque', Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-card: 24px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --warning-text: #FFBD44;
-  --warning-bg: rgba(255, 189, 68, 0.1);
-  --warning-border: rgba(255, 189, 68, 0.3);
+  /* Semantic tokens: light (default) */
+  --canvas: var(--tm-canvas);
+  --surface: #ffffff;
+  --surface-raised: #eef2f9;
+  --inset-surface: #f9fbff;
+  --border: #e2e8f1;
+  --border-strong: #cbd4e2;
+  --border-subtle: rgb(25 37 58 / 8%);
+  --text: var(--tm-ink);
+  --muted-text: var(--tm-ink-soft);
+  --primary: var(--tm-electric-ink);
+  --primary-hover: #1d47c2;
+  --primary-link: var(--tm-electric-ink);
+  --primary-soft: #eef3ff;
+  --accent-cyan: var(--tm-indigo);
+  --focus-ring: var(--tm-electric-ink);
 
-  --danger-text: #EF4444;
-  --danger-bg: rgba(239, 68, 68, 0.1);
-  --danger-border: rgba(239, 68, 68, 0.3);
+  --grad-btn: linear-gradient(135deg, #1d47c2 0%, #2556cc 45%, #4a3fd0 100%);
+  --grad-text: linear-gradient(100deg, #1d47c2 0%, #4a3fd0 45%, #0f7a5a 100%);
+  --card-shadow:
+    0 1px 0 #fff inset, 0 1px 2px rgb(25 37 58 / 4%), 0 18px 40px -28px rgb(25 37 58 / 25%);
+  --float-shadow:
+    0 1px 0 #fff inset, 0 40px 80px -40px rgb(25 37 58 / 45%), 0 12px 24px -16px rgb(25 37 58 / 18%);
 
-  --badge-border: rgba(36, 215, 161, 0.4);
-  --badge-text: #24D7A1;
-  --badge-bg: rgba(36, 215, 161, 0.06);
+  /* Status */
+  --success-text: var(--tm-mint-ink);
+  --success-bg: rgb(15 122 90 / 8%);
+  --success-border: rgb(15 122 90 / 28%);
+  --warning-text: #92400e;
+  --warning-bg: rgb(146 64 14 / 8%);
+  --warning-border: rgb(146 64 14 / 28%);
+  --danger: #b91c1c;
+  --danger-text: #b91c1c;
+  --danger-bg: rgb(185 28 28 / 8%);
+  --danger-border: rgb(185 28 28 / 28%);
 
-  /* Fixture Preview Badge */
-  --fixture-bg: #854D0E;
-  --fixture-text: #FEF08A;
-  --fixture-border: #EAB308;
+  --badge-border: rgb(15 122 90 / 35%);
+  --badge-text: var(--tm-mint-ink);
+  --badge-bg: rgb(97 227 186 / 14%);
+
+  --fixture-bg: #fef9c3;
+  --fixture-text: #854d0e;
+  --fixture-border: #facc15;
+
+  color-scheme: light;
 }
 
-[data-theme="light"],
-body.light-theme {
-  /* Semantic Tokens - Light Theme (docs/DESIGN-SYSTEM.md extension) */
-  --canvas: #F7F9FC;
-  --surface: #FFFFFF;
-  --surface-raised: #EEF2F7;
-  --inset-surface: #F8FAFC;
-  --border: #CBD5E1;
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --text: #111827;
-  --muted-text: #475569;
-  --primary: #1D4ED8;
-  --primary-hover: #1E40AF;
-  --primary-link: #1D4ED8;
-  --accent-cyan: #0284C7;
-  --focus-ring: #1D4ED8;
+/* Dark: the website's midnight footer colours carried through the whole portal */
+[data-theme='dark'] {
+  --canvas: var(--tm-midnight);
+  --surface: var(--tm-deep);
+  --surface-raised: #16284a;
+  --inset-surface: #0d1a2e;
+  --border: #243756;
+  --border-strong: #34496d;
+  --border-subtle: rgb(255 255 255 / 8%);
+  --text: #f3f6fc;
+  --muted-text: #a3b0c6;
+  --primary: #3567e0;
+  --primary-hover: #2556cc;
+  --primary-link: #8fb0ff;
+  --primary-soft: rgb(86 138 255 / 14%);
+  --accent-cyan: #a99fff;
+  --focus-ring: var(--tm-electric);
 
-  /* Status Tokens */
-  --success-text: #047857;
-  --success-bg: rgba(4, 120, 87, 0.1);
-  --success-border: rgba(4, 120, 87, 0.3);
+  --grad-btn: linear-gradient(135deg, #2556cc 0%, #3567e0 45%, #5b4fe0 100%);
+  --grad-text: linear-gradient(100deg, #8fb0ff 0%, #a99fff 45%, #61e3ba 100%);
+  --card-shadow: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 18px 40px -28px rgb(0 0 0 / 60%);
+  --float-shadow: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 40px 80px -40px rgb(0 0 0 / 70%);
 
-  --warning-text: #92400E;
-  --warning-bg: rgba(146, 64, 14, 0.1);
-  --warning-border: rgba(146, 64, 14, 0.3);
+  --success-text: var(--tm-mint);
+  --success-bg: rgb(97 227 186 / 10%);
+  --success-border: rgb(97 227 186 / 30%);
+  --warning-text: #ffc65c;
+  --warning-bg: rgb(255 198 92 / 10%);
+  --warning-border: rgb(255 198 92 / 30%);
+  --danger: #ff7a7a;
+  --danger-text: #ff8f8f;
+  --danger-bg: rgb(255 122 122 / 10%);
+  --danger-border: rgb(255 122 122 / 30%);
 
-  --danger-text: #B91C1C;
-  --danger-bg: rgba(185, 28, 28, 0.1);
-  --danger-border: rgba(185, 28, 28, 0.3);
+  --badge-border: rgb(97 227 186 / 40%);
+  --badge-text: var(--tm-mint);
+  --badge-bg: rgb(97 227 186 / 8%);
 
-  --badge-border: rgba(4, 120, 87, 0.4);
-  --badge-text: #047857;
-  --badge-bg: rgba(4, 120, 87, 0.06);
+  --fixture-bg: #854d0e;
+  --fixture-text: #fef08a;
+  --fixture-border: #eab308;
 
-  /* Fixture Preview Badge */
-  --fixture-bg: #FEF9C3;
-  --fixture-text: #854D0E;
-  --fixture-border: #FACC15;
+  color-scheme: dark;
 }
 
 body {
@@ -82,12 +119,26 @@ body {
   padding: 0;
   background-color: var(--canvas);
   color: var(--text);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
 }
 
-*, *::before, *::after {
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--tm-electric);
+  color: #fff;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -98,15 +149,51 @@ a {
 
 a:not([class]) {
   color: var(--primary-link);
-  text-decoration: none;
 }
 
 a:not([class]):hover {
   text-decoration: underline;
 }
 
+/* Gradient emphasis for a highlighted word in a heading, as on the website */
+.text-gradient {
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* Accessible visible focus indicator */
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Website button style for every filled primary button, including screens that style buttons
+   inline or with their own classes instead of the shared <Button>: gradient pill with a soft glow. */
+button[class~='bg-[var(--primary)]'],
+a[class~='bg-[var(--primary)]'],
+button[style*='background-color: var(--primary)'],
+a[style*='background-color: var(--primary)'] {
+  background: var(--grad-btn) !important;
+  border-color: transparent !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 10px 24px -12px rgb(37 86 204 / 60%);
+  transition:
+    box-shadow 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+button[class~='bg-[var(--primary)]']:not(:disabled):hover,
+a[class~='bg-[var(--primary)]']:hover,
+button[style*='background-color: var(--primary)']:not(:disabled):hover,
+a[style*='background-color: var(--primary)']:hover {
+  box-shadow: 0 14px 28px -12px rgb(37 86 204 / 70%);
+  transform: translateY(-1px);
+}
+
+/* Small screens: the decorative security chip in the sign-in header would wrap; the card says it. */
+@media (max-width: 40rem) {
+  .auth-secure-badge {
+    display: none;
+  }
 }

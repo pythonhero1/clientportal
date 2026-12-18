@@ -1,0 +1,8 @@
+# Cloudflare Pages address rules.
+# Old /owner addresses moved to /admin.
+/owner              /admin/            301
+/owner/*            /admin/:splat      301
+
+# Screens with an id in the address are served by their list page; React Router reads the id.
+/projects/*         /projects/         200
+/admin/projects/*   /admin/projects/   200

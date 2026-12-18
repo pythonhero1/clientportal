@@ -1,0 +1,157 @@
+[
+  {
+    "path": "/",
+    "title": "Client Portal",
+    "group": "client"
+  },
+  {
+    "path": "/sign-in/",
+    "title": "Sign in",
+    "group": "auth"
+  },
+  {
+    "path": "/sign-up/",
+    "title": "Create account",
+    "group": "auth"
+  },
+  {
+    "path": "/forgot-password/",
+    "title": "Forgot password",
+    "group": "auth"
+  },
+  {
+    "path": "/reset-password/",
+    "title": "Reset password",
+    "group": "auth"
+  },
+  {
+    "path": "/verify-email/",
+    "title": "Verify your email",
+    "group": "auth"
+  },
+  {
+    "path": "/pending-approval/",
+    "title": "Approval pending",
+    "group": "auth"
+  },
+  {
+    "path": "/access-denied/",
+    "title": "Access restricted",
+    "group": "auth"
+  },
+  {
+    "path": "/403/",
+    "title": "Access restricted",
+    "group": "auth"
+  },
+  {
+    "path": "/overview/",
+    "title": "Overview",
+    "group": "client"
+  },
+  {
+    "path": "/onboarding/",
+    "title": "Onboarding",
+    "group": "client"
+  },
+  {
+    "path": "/onboarding/questionnaire/",
+    "title": "Onboarding questionnaire",
+    "group": "client"
+  },
+  {
+    "path": "/projects/",
+    "title": "Projects & websites",
+    "group": "client"
+  },
+  {
+    "path": "/files/",
+    "title": "Files & feedback",
+    "group": "client"
+  },
+  {
+    "path": "/invoices/",
+    "title": "Invoices & billing",
+    "group": "client"
+  },
+  {
+    "path": "/messages/",
+    "title": "Messages",
+    "group": "client"
+  },
+  {
+    "path": "/meetings/",
+    "title": "Meetings & calendar",
+    "group": "client"
+  },
+  {
+    "path": "/notifications/",
+    "title": "Notifications",
+    "group": "client"
+  },
+  {
+    "path": "/settings/",
+    "title": "Profile & security",
+    "group": "client"
+  },
+  {
+    "path": "/support/",
+    "title": "Help centre & support",
+    "group": "client"
+  },
+  {
+    "path": "/no-project/",
+    "title": "No active project",
+    "group": "client"
+  },
+  {
+    "path": "/admin/login/",
+    "title": "Admin login",
+    "group": "auth"
+  },
+  {
+    "path": "/admin/",
+    "title": "Admin dashboard",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/clients/",
+    "title": "Clients",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/projects/",
+    "title": "Projects",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/files/",
+    "title": "Deliverables",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/invoices/",
+    "title": "Invoices",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/messages/",
+    "title": "Messages",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/meetings/",
+    "title": "Meetings",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/notifications/",
+    "title": "Notifications",
+    "group": "admin"
+  },
+  {
+    "path": "/admin/support/",
+    "title": "Support queue",
+    "group": "admin"
+  }
+]

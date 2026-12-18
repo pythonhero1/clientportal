@@ -1,5 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import { getAuthHeaders, getActivePersona } from './projects-api';
+import { API_BASE_URL } from './api-client';
 import type { MessageDto } from './messages-api';
 
 class MessagesSocketClient {
@@ -16,7 +17,8 @@ class MessagesSocketClient {
     const persona = getActivePersona();
     const authHeaders = getAuthHeaders() as Record<string, string>;
 
-    this.socket = io('/messages', {
+    // The API may live on another origin (Render) than this site (Cloudflare Pages).
+    this.socket = io(`${API_BASE_URL}/messages`, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
       reconnection: true,

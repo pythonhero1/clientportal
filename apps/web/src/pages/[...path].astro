@@ -1,0 +1,20 @@
+---
+// One static page per portal screen, generated from src/content/pages.json (like the website's
+// pages.json). Each serves the same React portal island; React Router renders the screen.
+import PortalLayout from '../layouts/PortalLayout.astro';
+import PortalApp from '../App';
+import pages from '../content/pages.json';
+
+export function getStaticPaths() {
+  return pages.map((page) => ({
+    params: { path: page.path.replace(/^\/|\/$/g, '') || undefined },
+    props: { page },
+  }));
+}
+
+const { page } = Astro.props;
+---
+
+<PortalLayout title={page.title}>
+  <PortalApp client:only="react" />
+</PortalLayout>
