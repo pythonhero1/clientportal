@@ -2,6 +2,21 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Webhook } from 'svix';
 
+function verifiedEmail(data: {
+  primary_email_address_id?: string;
+  email_addresses?: Array<{ id: string; email_address: string; verification?: { status: string } }>;
+}): string {
+  const addresses = Array.isArray(data.email_addresses) ? data.email_addresses : [];
+  const primary = data.primary_email_address_id
+    ? addresses.find(address => address?.id === data.primary_email_address_id)
+    : addresses[0];
+  if (primary?.verification?.status !== 'verified' ||
+      typeof primary.email_address !== 'string' || !primary.email_address.trim()) {
+    throw new BadRequestException('Missing verified Clerk email.');
+  }
+  return primary.email_address.trim().toLowerCase();
+}
+
 @Injectable()
 export class ClerkWebhookService {
   private readonly logger = new Logger(ClerkWebhookService.name);
@@ -11,12 +26,13 @@ export class ClerkWebhookService {
   async processWebhook(rawBody: string | Buffer, headers: Record<string, string>) {
     const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
 
-    let evt: any;
+    const body = rawBody.toString();
 
     if (signingSecret) {
       try {
         const wh = new Webhook(signingSecret);
-        evt = wh.verify(rawBody.toString(), headers);
+        // Svix verifies the signature but does not return the parsed event.
+        wh.verify(body, headers);
       } catch (err: any) {
         this.logger.error('Invalid Svix webhook signature:', err.message);
         throw new BadRequestException('Invalid webhook signature.');
@@ -28,16 +44,26 @@ export class ClerkWebhookService {
         this.logger.error('CLERK_WEBHOOK_SIGNING_SECRET is not configured; rejecting webhook.');
         throw new BadRequestException('Webhook signing is not configured.');
       }
-      try {
-        evt = JSON.parse(rawBody.toString());
-      } catch {
-        throw new BadRequestException('Malformed JSON payload.');
-      }
+    }
+
+    let evt: any;
+    try {
+      evt = JSON.parse(body);
+    } catch {
+      throw new BadRequestException('Malformed JSON payload.');
+    }
+    if (typeof evt?.type !== 'string' || !evt.type) {
+      throw new BadRequestException('Missing Clerk event type.');
     }
 
     const eventType = evt.type;
     const data = evt.data;
     const svixId = headers['svix-id'] || data?.id;
+
+    if (['user.created', 'user.updated', 'user.deleted'].includes(eventType) &&
+        (typeof data?.id !== 'string' || !data.id.trim())) {
+      throw new BadRequestException('Missing Clerk user ID.');
+    }
 
     if (!process.env.DATABASE_URL) {
       this.logger.log(`Processed Clerk event (offline mode): ${eventType}`);
@@ -60,7 +86,11 @@ export class ClerkWebhookService {
     switch (eventType) {
       case 'user.created': {
         const clerkUserId = data.id;
-        const email = data.email_addresses?.[0]?.email_address;
+        // Sign-in or admin sync may have linked the user before Clerk retried delivery.
+        const linked = await this.prisma.user.findUnique({ where: { clerkUserId }, select: { id: true } });
+        if (linked) return { received: true, duplicate: true };
+
+        const email = verifiedEmail(data);
         const firstName = data.first_name || '';
         const lastName = data.last_name || '';
         const fullName = `${firstName} ${lastName}`.trim() || null;
@@ -192,7 +222,7 @@ export class ClerkWebhookService {
 
       case 'user.updated': {
         const clerkUserId = data.id;
-        const email = data.email_addresses?.[0]?.email_address;
+        const email = verifiedEmail(data);
         const firstName = data.first_name || '';
         const lastName = data.last_name || '';
         const fullName = `${firstName} ${lastName}`.trim() || null;
