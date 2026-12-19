@@ -50,6 +50,11 @@ vi.mock('../hooks/useNotifications', () => ({
   }),
 }));
 
+const mockFetchPushPublicKey = vi.fn();
+vi.mock('../../../services/notifications-api', () => ({
+  fetchPushPublicKey: () => Promise.resolve(mockFetchPushPublicKey()),
+}));
+
 vi.mock('../hooks/useWebPush', () => ({
   useWebPush: () => ({
     isSupported: true,
@@ -87,9 +92,17 @@ describe('NotificationsPage (Screen 15)', () => {
     expect(mockMarkAllRead).toHaveBeenCalledTimes(1);
   });
 
-  it('renders web push banner when push is not yet enabled', () => {
+  it('renders web push banner when push is not yet enabled', async () => {
+    mockFetchPushPublicKey.mockResolvedValue('BPublicKey');
     render(<NotificationsPage />);
-    expect(screen.getByText('Enable Instant Push Notifications')).toBeDefined();
+    expect(await screen.findByText('Enable Instant Push Notifications')).toBeDefined();
+  });
+
+  it('hides the web push banner when the server has no push keys', async () => {
+    mockFetchPushPublicKey.mockResolvedValue(null);
+    render(<NotificationsPage />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText('Enable Instant Push Notifications')).toBeNull();
   });
 
   it('calls setFilter when Unread filter chip is clicked', () => {

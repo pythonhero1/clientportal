@@ -1,12 +1,22 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchPushPublicKey } from '../../../services/notifications-api';
 import { Button } from '../../../components/ui/Button';
 import { BellRing, BellOff, Smartphone } from 'lucide-react';
 import { useWebPush } from '../hooks/useWebPush';
 
 export const PushBanner: React.FC = () => {
   const { isSupported, permission, isSubscribed, isLoading, error, subscribe, unsubscribe } = useWebPush();
+  // Only offer alerts when the server has push keys configured; otherwise the button can't work.
+  const [serverReady, setServerReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!isSupported) return;
+    fetchPushPublicKey()
+      .then((key) => setServerReady(!!key))
+      .catch(() => setServerReady(false));
+  }, [isSupported]);
 
-  if (!isSupported) return null;
+  if (!isSupported || serverReady === false) return null;
+  if (serverReady === null && !isSubscribed) return null;
 
   if (permission === 'denied') {
     return (
