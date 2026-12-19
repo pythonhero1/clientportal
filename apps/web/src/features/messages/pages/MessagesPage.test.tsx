@@ -16,6 +16,8 @@ vi.mock('../../../services/messages-api', () => ({
     openAdminConversation: vi.fn(() => Promise.resolve(null)),
     listClients: vi.fn(() => Promise.resolve([])),
     openDirectConversation: vi.fn(),
+    getUnread: vi.fn(() => Promise.resolve({ total: 0, byConversation: {} })),
+    markRead: vi.fn(() => Promise.resolve()),
   },
 }));
 

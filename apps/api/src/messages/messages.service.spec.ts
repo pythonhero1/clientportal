@@ -37,6 +37,12 @@ describe('MessagesService', () => {
       },
       conversationMembership: {
         findUnique: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      notification: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        update: vi.fn(),
       },
       message: {
         findUnique: vi.fn(),

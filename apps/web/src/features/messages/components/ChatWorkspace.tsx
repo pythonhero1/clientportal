@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { setActiveConversation } from '../../../services/unread';
 import type { ConversationDto } from '../../../services/messages-api';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ConversationList } from './ConversationList';
@@ -50,6 +51,12 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const { messages, isLoading: isMessagesLoading, isSending, isConnected, error, sendMessage, currentUserId } =
     useMessages(activeConversationId);
   const [showMobileThread, setShowMobileThread] = useState(false);
+
+  // The open conversation counts as read; new messages in it stay read while it is on screen.
+  useEffect(() => {
+    setActiveConversation(activeConversationId);
+    return () => setActiveConversation(null);
+  }, [activeConversationId]);
   const [dismissedError, setDismissedError] = useState<string | null>(null);
 
   const handleSelect = (id: string) => {

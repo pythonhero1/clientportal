@@ -19,6 +19,50 @@ export class ConversationsService {
       return this.getMockConversations(user);
     }
 
+    const [conversations, unread] = await Promise.all([
+      this.listConversations(user),
+      this.getUnreadCounts(user.id),
+    ]);
+    return conversations.map((c) => ({ ...c, unreadCount: unread[c.id] ?? 0 }));
+  }
+
+  /**
+   * Unread messages per conversation for one member: messages from other people sent after the
+   * member last opened the conversation (or joined it, if they never have).
+   */
+  async getUnreadCounts(userId: string): Promise<Record<string, number>> {
+    if (!process.env.DATABASE_URL) return {};
+    const rows = await this.prisma.$queryRaw<{ id: string; count: number }[]>`
+      SELECT m."conversationId" AS id, COUNT(*)::int AS count
+      FROM "Message" m
+      JOIN "ConversationMembership" cm ON cm."conversationId" = m."conversationId"
+      WHERE cm."userId" = ${userId}
+        AND cm."leftAt" IS NULL
+        AND m."senderId" <> ${userId}
+        AND m."createdAt" > COALESCE(cm."lastReadAt", cm."joinedAt")
+      GROUP BY m."conversationId"`;
+    return Object.fromEntries(rows.map((r) => [r.id, Number(r.count)]));
+  }
+
+  /** Marks a conversation read for a member, and clears its unread message notifications. */
+  async markRead(conversationId: string, userId: string): Promise<void> {
+    if (!process.env.DATABASE_URL) return;
+    await this.prisma.conversationMembership.updateMany({
+      where: { conversationId, userId, leftAt: null },
+      data: { lastReadAt: new Date() },
+    });
+    await this.prisma.notification.updateMany({
+      where: {
+        userId,
+        isRead: false,
+        type: 'MESSAGE_RECEIVED',
+        data: { path: ['conversationId'], equals: conversationId },
+      },
+      data: { isRead: true, readAt: new Date() },
+    });
+  }
+
+  private async listConversations(user: AuthenticatedUser) {
     if (user.role === 'Owner') {
       return this.prisma.conversation.findMany({
         include: {

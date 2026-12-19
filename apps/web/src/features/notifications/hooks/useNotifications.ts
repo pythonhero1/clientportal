@@ -7,6 +7,7 @@ import {
   type NotificationItem,
   type NotificationFilterParams,
 } from '../../../services/notifications-api';
+import { useUnreadMessages } from '../../../services/unread';
 
 export function useNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -35,6 +36,16 @@ export function useNotifications() {
   useEffect(() => {
     loadNotifications();
   }, [loadNotifications]);
+
+  // Message notifications are created and cleared as messages arrive and are read, so keep the
+  // count in step with unread messages (after a short pause for the server to catch up).
+  const { total: unreadMessages } = useUnreadMessages();
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchUnreadCount().then(setUnreadCount).catch(() => {});
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [unreadMessages]);
 
   const markRead = async (id: string) => {
     try {

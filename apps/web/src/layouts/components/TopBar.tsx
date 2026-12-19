@@ -1,5 +1,6 @@
 import React from 'react';
-import { Menu, Bell, Sun, Moon } from 'lucide-react';
+import { Menu, Bell, Sun, Moon, MessageSquare } from 'lucide-react';
+import { useUnreadMessages } from '../../services/unread';
 import { UserMenu } from './UserMenu';
 import { useTheme } from '../../hooks/useTheme';
 import { useNotifications } from '../../features/notifications/hooks/useNotifications';
@@ -21,6 +22,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
   const { unreadCount } = useNotifications();
+  const { total: unreadMessages } = useUnreadMessages();
   const location = useLocation();
   const isAdmin = role === 'Admin' || role === 'Owner';
 
@@ -114,6 +116,20 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
+
+        <Link
+          to={isAdmin ? '/admin/messages' : '/messages'}
+          className="relative w-9 h-9 flex items-center justify-center rounded-full text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"
+          aria-label={unreadMessages > 0 ? `Messages (${unreadMessages} unread)` : 'Messages'}
+          title="Messages"
+        >
+          <MessageSquare className="w-4 h-4" />
+          {unreadMessages > 0 && (
+            <span className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-[#0f7a5a] text-white text-[0.5625rem] font-bold flex items-center justify-center ring-2 ring-[var(--surface)]">
+              {unreadMessages > 9 ? '9+' : unreadMessages}
+            </span>
+          )}
+        </Link>
 
         <Link
           to={isAdmin ? '/admin/notifications' : '/notifications'}

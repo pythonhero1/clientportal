@@ -12,6 +12,11 @@ vi.mock('../../../services/messages-api', () => ({
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     createConversation: vi.fn(),
+    syncReconnect: vi.fn(),
+    listClients: vi.fn(() => Promise.resolve([])),
+    openDirectConversation: vi.fn(),
+    getUnread: vi.fn(() => Promise.resolve({ total: 0, byConversation: {} })),
+    markRead: vi.fn(() => Promise.resolve()),
   },
 }));
 

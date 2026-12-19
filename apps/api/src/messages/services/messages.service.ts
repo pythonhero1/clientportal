@@ -241,30 +241,58 @@ export class MessagesService {
       where: { id: conversationId },
       data: { lastMessageAt: now },
     });
+    // Sending a message means the sender has seen the conversation up to now.
+    await this.prisma.conversationMembership.updateMany({
+      where: { conversationId, userId: user.id, leftAt: null },
+      data: { lastReadAt: now },
+    });
 
-    // Notify other active members of the conversation
+    // Notify the other members: one unread notification per conversation, refreshed with the
+    // latest message, so a burst of messages does not flood the notifications list.
     if (this.notificationsService && process.env.DATABASE_URL) {
       const otherMembers = await this.prisma.conversationMembership.findMany({
-        where: {
-          conversationId,
-          leftAt: null,
-          userId: { not: user.id },
-        },
-        select: { userId: true },
+        where: { conversationId, leftAt: null, userId: { not: user.id } },
+        select: { userId: true, user: { select: { role: true } } },
       });
 
+      const senderName = user.name || user.email;
+      const preview = dto.content.length > 120 ? `${dto.content.slice(0, 117)}…` : dto.content;
+
       for (const member of otherMembers) {
-        await this.notificationsService.createNotification(member.userId, {
-          type: NotificationType.MESSAGE_RECEIVED,
-          title: 'New Message Received',
-          message: `${user.name || user.email} sent a message in portal discussions.`,
-          link: '/messages',
-          data: {
-            conversationId,
-            messageId: createdMessage.id,
-            senderId: user.id,
-          },
-        }).catch(() => {});
+        const link = `${member.user?.role === 'Owner' ? '/admin/messages' : '/messages'}?c=${conversationId}`;
+        try {
+          const existing = await this.prisma.notification.findFirst({
+            where: {
+              userId: member.userId,
+              isRead: false,
+              type: NotificationType.MESSAGE_RECEIVED,
+              data: { path: ['conversationId'], equals: conversationId },
+            },
+            select: { id: true },
+          });
+          if (existing) {
+            await this.prisma.notification.update({
+              where: { id: existing.id },
+              data: {
+                title: `New messages from ${senderName}`,
+                message: preview,
+                link,
+                createdAt: now,
+                data: { conversationId, messageId: createdMessage.id, senderId: user.id },
+              },
+            });
+          } else {
+            await this.notificationsService.createNotification(member.userId, {
+              type: NotificationType.MESSAGE_RECEIVED,
+              title: `New message from ${senderName}`,
+              message: preview,
+              link,
+              data: { conversationId, messageId: createdMessage.id, senderId: user.id },
+            });
+          }
+        } catch {
+          // A notification failure must never block the message itself.
+        }
       }
     }
 

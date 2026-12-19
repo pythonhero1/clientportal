@@ -4,6 +4,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { FolderGit2, Users, Search, MessageSquarePlus } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { conversationTitle, counterpart, shortTime, type ChatViewer } from '../utils/conversation';
+import { useUnreadMessages } from '../../../services/unread';
 
 interface ConversationListProps {
   conversations: ConversationDto[];
@@ -23,6 +24,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
   className,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const { byConversation } = useUnreadMessages();
   const term = searchTerm.trim().toLowerCase();
 
   const filtered = conversations.filter((c) => {
@@ -76,6 +78,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
         ) : (
           filtered.map((conv) => {
             const isSelected = conv.id === activeId;
+            const unread = isSelected ? 0 : (byConversation[conv.id] ?? 0);
             const title = conversationTitle(conv, viewer);
             const other = counterpart(conv, viewer);
             const last = conv.messages?.[0];
@@ -109,16 +112,26 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                     <span
                       className={cn(
                         'text-[0.8125rem] truncate',
-                        isSelected ? 'font-semibold text-[var(--primary-link)]' : 'font-medium text-[var(--text)]',
+                        isSelected ? 'font-semibold text-[var(--primary-link)]' : unread ? 'font-semibold text-[var(--text)]' : 'font-medium text-[var(--text)]',
                       )}
                     >
                       {title}
                     </span>
-                    <span className="text-[0.625rem] text-[var(--muted-text)] shrink-0 tabular-nums">
+                    <span className={cn('text-[0.625rem] shrink-0 tabular-nums', unread ? 'text-[var(--primary-link)] font-semibold' : 'text-[var(--muted-text)]')}>
                       {shortTime(conv.lastMessageAt)}
                     </span>
                   </span>
-                  <span className="block text-xs text-[var(--muted-text)] truncate mt-0.5">{preview}</span>
+                  <span className="flex items-center gap-2 mt-0.5">
+                    <span className={cn('flex-1 text-xs truncate', unread ? 'text-[var(--text)] font-medium' : 'text-[var(--muted-text)]')}>{preview}</span>
+                    {unread > 0 && (
+                      <span
+                        className="min-w-5 h-5 px-1.5 rounded-full bg-[image:var(--grad-btn)] text-white text-[0.625rem] font-bold flex items-center justify-center shrink-0"
+                        aria-label={`${unread} unread`}
+                      >
+                        {unread > 99 ? '99+' : unread}
+                      </span>
+                    )}
+                  </span>
                 </span>
               </button>
             );

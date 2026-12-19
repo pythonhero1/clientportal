@@ -13,7 +13,10 @@ export interface UseConversationsOptions {
 
 export function useConversations({ ensureAdminThread = false }: UseConversationsOptions = {}) {
   const [conversations, setConversations] = useState<ConversationDto[]>([]);
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  // A link like /messages?c=<id> (from a notification or the new-message pop-up) opens that conversation.
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('c') : null,
+  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 

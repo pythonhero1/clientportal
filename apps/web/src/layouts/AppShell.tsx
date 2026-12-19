@@ -7,6 +7,8 @@ import { getAuthToken, apiUrl } from '../services/api-client';
 import { getAuthHeaders } from '../services/projects-api';
 import { loadClerk } from '../services/clerk-client';
 import { setCurrentUser, useCurrentUser } from '../services/session';
+import { startUnreadTracking, refreshUnread, useUnreadMessages } from '../services/unread';
+import { NewMessagePopup } from '../features/messages/components/NewMessagePopup';
 
 export interface AppShellProps {
   role?: 'Admin' | 'Owner' | 'Client';
@@ -22,6 +24,7 @@ export const AppShell: React.FC<AppShellProps> = ({ role = 'Client', userName = 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [clerkProfile, setClerkProfile] = useState({ name: userName, email: userEmail });
   const me = useCurrentUser();
+  const { total: unreadMessages } = useUnreadMessages();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -86,6 +89,19 @@ export const AppShell: React.FC<AppShellProps> = ({ role = 'Client', userName = 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Unread messages: live badges and pop-ups start once we know who is signed in.
+  useEffect(() => {
+    if (!me || me.status !== 'ACTIVE') return;
+    startUnreadTracking();
+    refreshUnread();
+  }, [me]);
+
+  // Show the unread count in the browser tab title, e.g. "(2) Oderinde Stephen Client Portal".
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\+?\)\s*/, '');
+    document.title = unreadMessages > 0 ? `(${unreadMessages > 99 ? '99+' : unreadMessages}) ${base}` : base;
+  }, [unreadMessages, location.pathname]);
 
   // Route guard on the verified record. The API enforces access; this only keeps people on their side.
   useEffect(() => {
@@ -161,6 +177,8 @@ export const AppShell: React.FC<AppShellProps> = ({ role = 'Client', userName = 
           </footer>
         </div>
       </div>
+
+      {me && <NewMessagePopup isAdmin={me.role === 'Admin'} />}
     </div>
   );
 };

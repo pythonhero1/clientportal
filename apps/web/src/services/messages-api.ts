@@ -61,6 +61,13 @@ export interface ConversationDto {
   lastMessageAt: string | null;
   memberships: ConversationMembershipDto[];
   messages?: MessageDto[];
+  /** Messages from others since the signed-in user last opened this conversation. */
+  unreadCount?: number;
+}
+
+export interface UnreadSummaryDto {
+  total: number;
+  byConversation: Record<string, number>;
 }
 
 export interface ClientSummaryDto {
@@ -95,6 +102,18 @@ async function request<T>(path: string, init: RequestInit, fallback: string): Pr
 export const messagesApi = {
   listConversations(): Promise<ConversationDto[]> {
     return request('/api/conversations', {}, 'Could not load your conversations.');
+  },
+
+  getUnread(): Promise<UnreadSummaryDto> {
+    return request('/api/conversations/unread', {}, 'Could not load unread messages.');
+  },
+
+  async markRead(conversationId: string): Promise<void> {
+    const res = await fetch(apiUrl(`/api/conversations/${conversationId}/read`), {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) await failure(res, 'Could not mark the conversation read.');
   },
 
   getConversation(id: string): Promise<ConversationDto> {

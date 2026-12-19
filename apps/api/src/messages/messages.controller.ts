@@ -35,6 +35,21 @@ export class MessagesController {
     return this.conversationsService.getConversationsForUser(user);
   }
 
+  /** Unread message counts for the signed-in user: total and per conversation. */
+  @Get('unread')
+  async getUnread(@CurrentUser() user: AuthenticatedUser) {
+    const byConversation = await this.conversationsService.getUnreadCounts(user.id);
+    const total = Object.values(byConversation).reduce((sum, n) => sum + n, 0);
+    return { total, byConversation };
+  }
+
+  @Post(':id/read')
+  @UseGuards(ConversationAccessGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async markRead(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.conversationsService.markRead(id, user.id);
+  }
+
   /** A client's private conversation with the admin, created on first use. */
   @Post('admin')
   @HttpCode(HttpStatus.OK)

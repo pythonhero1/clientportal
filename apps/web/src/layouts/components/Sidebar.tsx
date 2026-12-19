@@ -25,6 +25,7 @@ import { useNotifications } from '../../features/notifications/hooks/useNotifica
 import { apiUrl } from '../../services/api-client';
 import { getAuthHeaders } from '../../services/projects-api';
 import { signOutOfPortal } from '../../services/session';
+import { useUnreadMessages } from '../../services/unread';
 
 export interface SidebarProps {
   role?: 'Admin' | 'Owner' | 'Client';
@@ -76,6 +77,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isAdmin = role === 'Admin' || role === 'Owner';
   const pending = usePendingApprovals(isAdmin);
   const unread = unreadCount > 0 ? unreadCount : undefined;
+  const { total: unreadMessages } = useUnreadMessages();
+  const messagesBadge = unreadMessages > 0 ? unreadMessages : undefined;
 
   const clientGroups: { label: string; items: NavEntry[] }[] = [
     {
@@ -90,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       label: 'Collaborate',
       items: [
-        { to: '/messages', label: 'Messages', icon: MessageSquare },
+        { to: '/messages', label: 'Messages', icon: MessageSquare, badge: messagesBadge },
         { to: '/meetings', label: 'Meetings', icon: Calendar },
         { to: '/notifications', label: 'Notifications', icon: Bell, badge: unread },
       ],
@@ -118,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { to: '/admin/projects', label: 'Projects', icon: FolderKanban },
         { to: '/admin/files', label: 'Deliverables', icon: FileCheck2 },
-        { to: '/admin/messages', label: 'Messages', icon: MessageSquare },
+        { to: '/admin/messages', label: 'Messages', icon: MessageSquare, badge: messagesBadge },
         { to: '/admin/meetings', label: 'Meetings', icon: Calendar },
       ],
     },
