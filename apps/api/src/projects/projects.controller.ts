@@ -16,6 +16,7 @@ import { MilestonesService } from './services/milestones.service.js';
 import { DocumentsService } from './services/documents.service.js';
 import { OnboardingService } from './services/onboarding.service.js';
 import { UpdatesService } from './services/updates.service.js';
+import { WebsiteHealthService } from './services/website-health.service.js';
 import { QuestionnaireService } from './services/questionnaire.service.js';
 import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard.js';
 import { AccountStatusGuard } from '../auth/guards/account-status.guard.js';
@@ -38,6 +39,7 @@ export class ProjectsController {
     private onboardingService: OnboardingService,
     private questionnaireService: QuestionnaireService,
     private updatesService: UpdatesService,
+    private websiteHealth: WebsiteHealthService,
   ) {}
 
   @Get('client/overview')
@@ -115,6 +117,12 @@ export class ProjectsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.documentsService.deleteDocument(projectId, documentId, user);
+  }
+
+  @Get('projects/:projectId/websites/health')
+  @UseGuards(ProjectAccessGuard)
+  async getWebsiteHealth(@Param('projectId') projectId: string) {
+    return this.websiteHealth.projectHealth(projectId);
   }
 
   @Get('projects/:projectId/updates')

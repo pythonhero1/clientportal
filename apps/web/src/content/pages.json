@@ -163,5 +163,10 @@
     "path": "/admin/settings/payments/",
     "title": "Payment details",
     "group": "admin"
+  },
+  {
+    "path": "/admin/websites/",
+    "title": "Website care",
+    "group": "admin"
   }
 ]

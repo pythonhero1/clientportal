@@ -1,5 +1,6 @@
 import { ProjectLinks } from '../../../components/project/ProjectLinks';
 import { ProjectUpdates } from '../../../components/project/ProjectUpdates';
+import { ProjectSiteHealth } from '../../../components/website/ProjectSiteHealth';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Card } from '../../../components/ui/Card';
@@ -60,6 +61,7 @@ export const ProjectWorkspacePage: React.FC = () => {
         </Card>
       </div>
 
+      {projectId && <ProjectSiteHealth projectId={projectId} />}
       {projectId && <ProjectUpdates projectId={projectId} />}
       {projectId && <ProjectLinks projectId={projectId} />}
     </div>

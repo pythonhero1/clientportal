@@ -10,6 +10,7 @@ import {
   FileSignature,
   MessageSquare,
   Calendar,
+  Activity,
   Bell,
   Settings,
   HelpCircle,
@@ -127,6 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { to: '/admin/files', label: 'Deliverables', icon: FileCheck2 },
         { to: '/admin/messages', label: 'Messages', icon: MessageSquare, badge: messagesBadge },
         { to: '/admin/meetings', label: 'Meetings', icon: Calendar },
+        { to: '/admin/websites', label: 'Website care', icon: Activity },
       ],
     },
     {

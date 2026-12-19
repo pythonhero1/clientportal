@@ -14,6 +14,7 @@ import { MilestonesService } from '../services/milestones.service.js';
 import { DocumentsService } from '../services/documents.service.js';
 import { OnboardingService } from '../services/onboarding.service.js';
 import { UpdatesService } from '../services/updates.service.js';
+import { WebsiteHealthService } from '../services/website-health.service.js';
 import { CreateProjectUpdateDto } from '../dto/create-project-update.dto.js';
 import { ClerkAuthGuard } from '../../auth/guards/clerk-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
@@ -40,7 +41,18 @@ export class OwnerProjectsController {
     private documentsService: DocumentsService,
     private onboardingService: OnboardingService,
     private updatesService: UpdatesService,
+    private websiteHealth: WebsiteHealthService,
   ) {}
+
+  @Get('websites/health')
+  async getAllWebsiteHealth() {
+    return this.websiteHealth.allHealth();
+  }
+
+  @Post(':projectId/websites/:websiteId/check')
+  async checkWebsite(@Param('projectId') projectId: string, @Param('websiteId') websiteId: string) {
+    return this.websiteHealth.checkNow(websiteId, projectId);
+  }
 
   @Post(':projectId/updates')
   async postUpdate(

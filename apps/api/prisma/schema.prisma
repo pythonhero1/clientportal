@@ -207,6 +207,7 @@ model Website {
   url         String
   environment WebsiteEnvironment @default(STAGING)
   status      WebsiteStatus      @default(DRAFT)
+  checks      WebsiteCheck[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -844,4 +845,23 @@ model Proposal {
   updatedAt         DateTime       @updatedAt
 
   @@index([projectId])
+}
+
+/// One health check of a website: is it up, how fast, when its SSL certificate expires, and its speed score.
+model WebsiteCheck {
+  id            String    @id @default(cuid())
+  websiteId     String
+  website       Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  isUp          Boolean
+  statusCode    Int?
+  responseMs    Int?
+  sslExpiresAt  DateTime?
+  sslIssuer     String?
+  performance   Int?
+  seo           Int?
+  accessibility Int?
+  error         String?
+  checkedAt     DateTime  @default(now())
+
+  @@index([websiteId, checkedAt])
 }
