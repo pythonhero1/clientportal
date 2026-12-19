@@ -1,6 +1,7 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { WebPushService } from './web-push.service.js';
+import { EmailService } from './email.service.js';
 import { CreateNotificationDto } from '../dto/create-notification.dto.js';
 import { NotificationFilterDto } from '../dto/notification-filter.dto.js';
 import { SubscribePushDto } from '../dto/subscribe-push.dto.js';
@@ -13,6 +14,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly webPushService: WebPushService,
+    @Optional() private readonly email?: EmailService,
   ) {}
 
   async createNotification(userId: string, dto: CreateNotificationDto) {
@@ -57,26 +59,34 @@ export class NotificationsService {
 
     let allowInApp = true;
     let allowPush = preferences?.pushEnabled ?? false;
+    // Email is on by default; account alerts (SYSTEM_ALERT) always email.
+    let allowEmail = preferences?.emailEnabled ?? true;
 
     if (preferences) {
       if (isDeliverable) {
         allowInApp = preferences.inAppDeliverables;
         allowPush = allowPush && preferences.pushDeliverables;
+        allowEmail = allowEmail && preferences.emailDeliverables;
       } else if (isMessage) {
         allowInApp = preferences.inAppMessages;
         allowPush = allowPush && preferences.pushMessages;
+        allowEmail = allowEmail && preferences.emailMessages;
       } else if (isInvoice) {
         allowInApp = preferences.inAppInvoices;
         allowPush = allowPush && preferences.pushInvoices;
+        allowEmail = allowEmail && preferences.emailInvoices;
       } else if (isMilestone) {
         allowInApp = preferences.inAppMilestones;
         allowPush = allowPush && preferences.pushMilestones;
+        allowEmail = allowEmail && preferences.emailMilestones;
       } else if (isMeeting) {
         allowInApp = preferences.inAppMeetings;
         allowPush = allowPush && preferences.pushMeetings;
+        allowEmail = allowEmail && preferences.emailMeetings;
       } else if (isSupport) {
         allowInApp = preferences.inAppSupport;
         allowPush = allowPush && preferences.pushSupport;
+        allowEmail = allowEmail && preferences.emailSupport;
       }
     }
 
@@ -95,7 +105,15 @@ export class NotificationsService {
       });
     }
 
-    // 2. Dispatch generic push notification if push is allowed
+    // 2. Email (only when the inbox entry is created). Sent in the background so a slow mail
+    //    provider never delays the action that caused it; chat messages are throttled.
+    if (this.email?.isConfigured() && (dto.type === NotificationType.SYSTEM_ALERT || (allowEmail && allowInApp))) {
+      if (!isMessage || this.takeMessageEmailSlot(userId)) {
+        void this.sendEmail(userId, dto).catch(() => {});
+      }
+    }
+
+    // 3. Dispatch generic push notification if push is allowed
     if (allowPush) {
       const genericBody = this.getGenericPushBody(dto.type);
       await this.webPushService.sendGenericPush(userId, {
@@ -107,6 +125,28 @@ export class NotificationsService {
     }
 
     return notification;
+  }
+
+  /** At most one "new message" email per person every 10 minutes, so a conversation doesn't flood an inbox. */
+  private readonly lastMessageEmail = new Map<string, number>();
+  private takeMessageEmailSlot(userId: string, now = Date.now()): boolean {
+    const last = this.lastMessageEmail.get(userId) ?? 0;
+    if (now - last < 10 * 60 * 1000) return false;
+    this.lastMessageEmail.set(userId, now);
+    return true;
+  }
+
+  private async sendEmail(userId: string, dto: CreateNotificationDto) {
+    if (!this.email) return;
+    const recipient = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, status: true } });
+    if (!recipient?.email || recipient.status === 'SUSPENDED') return;
+    await this.email.send({
+      to: recipient.email,
+      subject: dto.title,
+      title: dto.title,
+      message: dto.message,
+      link: dto.link,
+    });
   }
 
   async createNotificationForOwner(dto: CreateNotificationDto) {

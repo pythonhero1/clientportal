@@ -19,6 +19,7 @@ describe('NotificationsService', () => {
       },
       user: {
         findFirst: vi.fn(),
+        findUnique: vi.fn().mockResolvedValue({ email: 'client@example.com', status: 'ACTIVE' }),
       },
       userNotificationPreferences: {
         findUnique: vi.fn(),
@@ -172,5 +173,56 @@ describe('NotificationsService', () => {
         create: { userId: 'usr_client', pushEnabled: true },
       }),
     );
+  });
+
+  describe('email delivery', () => {
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    let email: any;
+
+    beforeEach(() => {
+      email = { isConfigured: vi.fn().mockReturnValue(true), send: vi.fn().mockResolvedValue(true) };
+      service = new NotificationsService(mockPrisma, mockWebPushService, email);
+      mockPrisma.notification.create.mockResolvedValue({ id: 'n1' });
+    });
+
+    it('emails by default', async () => {
+      mockPrisma.userNotificationPreferences.findUnique.mockResolvedValue(null);
+      await service.createNotification('u1', { type: NotificationType.INVOICE_ISSUED, title: 'Invoice', message: 'Hi', link: '/invoices' });
+      await flush();
+      expect(email.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'client@example.com', subject: 'Invoice', link: '/invoices' }));
+    });
+
+    it('respects the email switch for that kind of update', async () => {
+      mockPrisma.userNotificationPreferences.findUnique.mockResolvedValue({
+        inAppInvoices: true, pushEnabled: false, emailEnabled: true, emailInvoices: false,
+      });
+      await service.createNotification('u1', { type: NotificationType.INVOICE_ISSUED, title: 'Invoice', message: 'Hi' });
+      await flush();
+      expect(email.send).not.toHaveBeenCalled();
+    });
+
+    it('still emails account alerts when email is turned off', async () => {
+      mockPrisma.userNotificationPreferences.findUnique.mockResolvedValue({ pushEnabled: false, emailEnabled: false });
+      await service.createNotification('u1', { type: NotificationType.SYSTEM_ALERT, title: 'Approved', message: 'Welcome' });
+      await flush();
+      expect(email.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not email suspended accounts', async () => {
+      mockPrisma.userNotificationPreferences.findUnique.mockResolvedValue(null);
+      mockPrisma.user.findUnique.mockResolvedValue({ email: 'x@example.com', status: 'SUSPENDED' });
+      await service.createNotification('u1', { type: NotificationType.SYSTEM_ALERT, title: 'x', message: 'y' });
+      await flush();
+      expect(email.send).not.toHaveBeenCalled();
+    });
+
+    it('sends at most one message email per 10 minutes', async () => {
+      mockPrisma.userNotificationPreferences.findUnique.mockResolvedValue(null);
+      for (let i = 0; i < 3; i++) {
+        await service.createNotification('u1', { type: NotificationType.MESSAGE_RECEIVED, title: 'New message', message: 'hey' });
+      }
+      await flush();
+      expect(email.send).toHaveBeenCalledTimes(1);
+    });
   });
 });

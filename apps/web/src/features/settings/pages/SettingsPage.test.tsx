@@ -82,8 +82,9 @@ describe('SettingsPage (Screen 16)', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Deliverable Reviews & Feedback')).toBeDefined();
-      expect(screen.getByText('Portal Messages & Discussions')).toBeDefined();
+      expect(screen.getAllByText('New files and feedback').length).toBeGreaterThan(0);
+      expect(screen.getByText('Send me emails')).toBeDefined();
+      expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
     });
   });
 

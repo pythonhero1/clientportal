@@ -2,6 +2,7 @@ import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/comm
 import { createClerkClient, verifyToken } from '@clerk/backend';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthenticatedUser } from './decorators/current-user.decorator.js';
+import { EmailService } from '../notifications/services/email.service.js';
 
 /**
  * The single source of truth for "who is this request".
@@ -162,6 +163,17 @@ export async function resolvePortalUser(
                 link: '/admin/clients',
                 data: { userId: user.id, email: user.email },
               },
+            })
+            .catch(() => {});
+          // Email the admin too, so a new sign-up is never missed (no-op until email is configured).
+          void new EmailService()
+            .send({
+              to: admin.email,
+              subject: 'New client sign-up waiting for approval',
+              title: 'New client registration',
+              message: `${user.name || user.email} has signed up and is waiting for your approval.`,
+              link: '/admin/clients',
+              ctaLabel: 'Review sign-ups',
             })
             .catch(() => {});
         }

@@ -702,6 +702,13 @@ model UserNotificationPreferences {
   pushMilestones          Boolean  @default(true)
   pushMeetings            Boolean  @default(true)
   pushSupport             Boolean  @default(true)
+  emailEnabled            Boolean  @default(true)
+  emailDeliverables       Boolean  @default(true)
+  emailMessages           Boolean  @default(true)
+  emailInvoices           Boolean  @default(true)
+  emailMilestones         Boolean  @default(true)
+  emailMeetings           Boolean  @default(true)
+  emailSupport            Boolean  @default(true)
   createdAt               DateTime @default(now())
   updatedAt               DateTime @updatedAt
 }

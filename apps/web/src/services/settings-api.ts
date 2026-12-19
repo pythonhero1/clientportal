@@ -32,6 +32,13 @@ const DEFAULT_PREFS: NotificationPreferencesData = {
   pushMilestones: false,
   pushMeetings: false,
   pushSupport: false,
+  emailEnabled: true,
+  emailDeliverables: true,
+  emailMessages: true,
+  emailInvoices: true,
+  emailMilestones: true,
+  emailMeetings: true,
+  emailSupport: true,
 };
 
 export interface UserProfileData {
@@ -66,6 +73,13 @@ export interface NotificationPreferencesData {
   pushMilestones: boolean;
   pushMeetings: boolean;
   pushSupport: boolean;
+  emailEnabled: boolean;
+  emailDeliverables: boolean;
+  emailMessages: boolean;
+  emailInvoices: boolean;
+  emailMilestones: boolean;
+  emailMeetings: boolean;
+  emailSupport: boolean;
 }
 
 export interface SessionData {

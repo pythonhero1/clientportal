@@ -28,16 +28,19 @@ export const NotificationPreferencesForm: React.FC = () => {
     load();
   }, []);
 
-  const handleToggle = async (key: keyof NotificationPreferencesData, value: boolean) => {
+  const handleToggle = (key: keyof NotificationPreferencesData, value: boolean) =>
+    savePatch({ [key]: value });
+
+  const savePatch = async (patch: Partial<NotificationPreferencesData>) => {
     if (!preferences) return;
 
-    const next = { ...preferences, [key]: value };
+    const next = { ...preferences, ...patch };
     setPreferences(next);
     setIsSaving(true);
     setSaveSuccess(false);
 
     try {
-      await updateNotificationPreferences({ [key]: value });
+      await updateNotificationPreferences(patch);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2000);
     } catch (err) {
@@ -72,7 +75,7 @@ export const NotificationPreferencesForm: React.FC = () => {
             </div>
             <div>
               <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>Configure in-app center updates and browser push delivery</CardDescription>
+              <CardDescription>Choose how you hear about portal activity: in the portal, by email, or as browser alerts</CardDescription>
             </div>
           </div>
 
@@ -92,59 +95,108 @@ export const NotificationPreferencesForm: React.FC = () => {
         {/* In-App Center */}
         <div className="space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-text)] border-b border-[var(--border)] pb-1.5">
-            In-App Notification Center
+            In the portal
           </h4>
 
           <Switch
-            label="Deliverable Reviews & Feedback"
+            label="New files and feedback"
             description="Receive alerts when new designs are uploaded or feedback is requested."
             checked={preferences.inAppDeliverables}
             onCheckedChange={(val) => handleToggle('inAppDeliverables', val)}
           />
 
           <Switch
-            label="Portal Messages & Discussions"
+            label="Messages"
             description="Receive notifications for new messages in conversation channels."
             checked={preferences.inAppMessages}
             onCheckedChange={(val) => handleToggle('inAppMessages', val)}
           />
 
           <Switch
-            label="Invoices & Billing Statements"
+            label="Invoices and payments"
             description="Receive notices when new invoices are issued or payments confirmed."
             checked={preferences.inAppInvoices}
             onCheckedChange={(val) => handleToggle('inAppInvoices', val)}
           />
 
           <Switch
-            label="Project Milestones & Meetings"
+            label="Milestones and meetings"
             description="Get notified when milestone statuses change or meetings are scheduled."
             checked={preferences.inAppMilestones}
             onCheckedChange={(val) => handleToggle('inAppMilestones', val)}
           />
 
           <Switch
-            label="Support Ticket Updates"
+            label="Support replies"
             description="Receive notices when Stephen replies to your assistance tickets."
             checked={preferences.inAppSupport}
             onCheckedChange={(val) => handleToggle('inAppSupport', val)}
           />
         </div>
 
+        {/* Email */}
+        <div className="space-y-3 pt-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-text)] border-b border-[var(--border)] pb-1.5">
+            Email
+          </h4>
+
+          <Switch
+            label="Send me emails"
+            description="Get an email for important updates, so you don't miss anything while you're away from the portal."
+            checked={preferences.emailEnabled ?? true}
+            onCheckedChange={(val) => handleToggle('emailEnabled', val)}
+          />
+
+          {(preferences.emailEnabled ?? true) && (
+            <div className="pl-4 border-l-2 border-[var(--border)] space-y-3 pt-1">
+              <Switch
+                label="New files and feedback"
+                description="When a file or link is shared on your project."
+                checked={preferences.emailDeliverables ?? true}
+                onCheckedChange={(val) => handleToggle('emailDeliverables', val)}
+              />
+              <Switch
+                label="Messages"
+                description="When you get a new message."
+                checked={preferences.emailMessages ?? true}
+                onCheckedChange={(val) => handleToggle('emailMessages', val)}
+              />
+              <Switch
+                label="Invoices and payments"
+                description="When an invoice is issued or a payment is confirmed."
+                checked={preferences.emailInvoices ?? true}
+                onCheckedChange={(val) => handleToggle('emailInvoices', val)}
+              />
+              <Switch
+                label="Milestones and meetings"
+                description="When project progress changes or a call is booked."
+                checked={(preferences.emailMilestones ?? true) && (preferences.emailMeetings ?? true)}
+                onCheckedChange={(val) => savePatch({ emailMilestones: val, emailMeetings: val })}
+              />
+              <Switch
+                label="Support replies"
+                description="When Stephen replies to your support request."
+                checked={preferences.emailSupport ?? true}
+                onCheckedChange={(val) => handleToggle('emailSupport', val)}
+              />
+            </div>
+          )}
+        </div>
+
         {/* Browser Push */}
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--muted-text)]">
-              Browser Web Push (VAPID)
+              Browser alerts
             </h4>
             <span className="text-[0.6875rem] text-[var(--muted-text)]">
-              Minimal lock-screen payload
+              On this device
             </span>
           </div>
 
           <Switch
-            label="Enable Browser Push Channel"
-            description="Allow over-the-air push alerts on this browser when you are away from the portal."
+            label="Turn on browser alerts"
+            description="Show alerts on this browser even when the portal isn't open."
             checked={preferences.pushEnabled}
             onCheckedChange={(val) => handleToggle('pushEnabled', val)}
           />

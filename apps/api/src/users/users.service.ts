@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger, Optional } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
+import { NotificationsService } from '../notifications/services/notifications.service.js';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { randomBytes } from 'crypto';
@@ -16,6 +18,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {
     const secretKey = (
       process.env.CLERK_SECRET_KEY ||
@@ -350,6 +353,13 @@ export class UsersService {
         pushMilestones: true,
         pushMeetings: true,
         pushSupport: true,
+        emailEnabled: true,
+        emailDeliverables: true,
+        emailMessages: true,
+        emailInvoices: true,
+        emailMilestones: true,
+        emailMeetings: true,
+        emailSupport: true,
       };
     }
 
@@ -481,6 +491,17 @@ export class UsersService {
         },
       },
     });
+
+    if (this.notifications && user.status !== 'ACTIVE') {
+      await this.notifications
+        .createNotification(userId, {
+          type: NotificationType.SYSTEM_ALERT,
+          title: 'Your portal account is approved',
+          message: 'Welcome! You can now sign in to see your projects, share files, message Stephen and book calls.',
+          link: '/overview',
+        })
+        .catch(() => {});
+    }
 
     return { id: updatedUser.id, status: updatedUser.status };
   }

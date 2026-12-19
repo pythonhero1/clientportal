@@ -52,4 +52,32 @@ export class UpdateNotificationPreferencesDto {
   @IsOptional()
   @IsBoolean()
   pushSupport?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailDeliverables?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailMessages?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailInvoices?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailMilestones?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailMeetings?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  emailSupport?: boolean;
 }

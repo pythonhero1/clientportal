@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { NotificationType } from '@prisma/client';
+import { NotificationsService } from '../notifications/services/notifications.service.js';
 import { Webhook } from 'svix';
 
 function verifiedEmail(data: {
@@ -21,7 +23,10 @@ function verifiedEmail(data: {
 export class ClerkWebhookService {
   private readonly logger = new Logger(ClerkWebhookService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private notifications?: NotificationsService,
+  ) {}
 
   async processWebhook(rawBody: string | Buffer, headers: Record<string, string>) {
     const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
@@ -204,16 +209,18 @@ export class ClerkWebhookService {
             });
 
             if (owner) {
-              await this.prisma.notification.create({
-                data: {
-                  userId: owner.id,
-                  type: 'SYSTEM_ALERT',
-                  title: 'New Client Registration',
-                  message: `${user.name || user.email} has registered and is awaiting your approval.`,
-                  link: '/admin/clients',
-                  data: { userId: user.id, email: user.email },
-                },
-              }).catch(() => {});
+              const alert = {
+                type: NotificationType.SYSTEM_ALERT,
+                title: 'New client registration',
+                message: `${user.name || user.email} has registered and is awaiting your approval.`,
+                link: '/admin/clients',
+                data: { userId: user.id, email: user.email },
+              };
+              if (this.notifications) {
+                await this.notifications.createNotification(owner.id, alert).catch(() => {});
+              } else {
+                await this.prisma.notification.create({ data: { userId: owner.id, ...alert } }).catch(() => {});
+              }
             }
           }
         }
