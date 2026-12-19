@@ -35,4 +35,14 @@ export class OwnerSettingsController {
   updatePayment(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
     return this.settings.updatePaymentSettings(body, user.id);
   }
+
+  @Get('saved-replies')
+  getSavedReplies() {
+    return this.settings.getSavedReplies();
+  }
+
+  @Put('saved-replies')
+  updateSavedReplies(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    return this.settings.updateSavedReplies(body, user.id);
+  }
 }

@@ -185,6 +185,16 @@ export async function markOnboardingStep(projectId: string, stepKey: string, don
   return res.json();
 }
 
+export async function updateOwnerProject(projectId: string, data: { status?: string; name?: string; description?: string }) {
+  const res = await fetch(`${API_BASE_URL}/api/admin/projects/${projectId}`, {
+    method: 'PATCH',
+    headers: { ...(await getFreshAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`Could not update the project (${res.status})`);
+  return res.json();
+}
+
 export async function fetchQuestionnaire(projectId: string) {
   const res = await fetch(`${API_BASE_URL}/api/projects/${projectId}/onboarding/questionnaire`, {
     headers: getAuthHeaders(),

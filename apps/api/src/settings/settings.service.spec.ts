@@ -19,3 +19,18 @@ describe('normalisePaymentSettings', () => {
     expect(() => normalisePaymentSettings({ bankAccounts: Array(7).fill(account) })).toThrow('at most 6');
   });
 });
+
+describe('saved replies', () => {
+  it('keeps valid replies and trims them', async () => {
+    const { normaliseSavedReplies } = await import('./settings.service.js');
+    expect(normaliseSavedReplies({ replies: [{ title: ' Hi ', body: ' Hello there ' }] })).toEqual([{ title: 'Hi', body: 'Hello there' }]);
+  });
+
+  it('rejects empty or oversized replies', async () => {
+    const { normaliseSavedReplies } = await import('./settings.service.js');
+    expect(() => normaliseSavedReplies({ replies: [{ title: '', body: 'x' }] })).toThrow();
+    expect(() => normaliseSavedReplies({ replies: [{ title: 'x', body: 'y'.repeat(2001) }] })).toThrow();
+    expect(() => normaliseSavedReplies({ replies: Array.from({ length: 41 }, () => ({ title: 'a', body: 'b' })) })).toThrow();
+    expect(() => normaliseSavedReplies('nope')).toThrow();
+  });
+});

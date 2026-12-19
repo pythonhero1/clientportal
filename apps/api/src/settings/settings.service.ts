@@ -59,6 +59,36 @@ export function normalisePaymentSettings(input: any): PaymentSettings {
   return { bankAccounts, instructions: clean(input.instructions, 1000) };
 }
 
+export interface SavedReply {
+  title: string;
+  body: string;
+}
+
+const REPLIES_KEY = 'savedReplies';
+
+/** Starting suggestions, shown until Stephen saves his own list. */
+export const DEFAULT_SAVED_REPLIES: SavedReply[] = [
+  { title: 'Thanks, on it', body: 'Thanks for sending this over! I’m on it and will update you by end of day tomorrow.' },
+  { title: 'Ready for review', body: 'The latest version is ready for your review. Have a look when you can and let me know what you’d like changed, or approve it if you’re happy.' },
+  { title: 'Need content', body: 'To keep things moving, could you share the remaining content (text and images)? A Google Drive or Dropbox link added under Files works perfectly.' },
+  { title: 'Payment received', body: 'Thank you, your payment has arrived and I’ve confirmed it on the invoice.' },
+  { title: 'Book a call', body: 'This might be quicker to talk through. Feel free to book a call at a time that suits you from the Meetings page.' },
+];
+
+export function normaliseSavedReplies(input: unknown): SavedReply[] {
+  const list = Array.isArray((input as any)?.replies) ? (input as any).replies : Array.isArray(input) ? input : null;
+  if (!list) throw new BadRequestException('Send a list of saved replies.');
+  if (list.length > 40) throw new BadRequestException('You can keep up to 40 saved replies.');
+  return list.map((r: any, i: number) => {
+    const title = String(r?.title ?? '').trim();
+    const body = String(r?.body ?? '').trim();
+    if (!title || !body) throw new BadRequestException(`Reply ${i + 1} needs a title and some text.`);
+    if (title.length > 80) throw new BadRequestException(`Reply ${i + 1}: keep the title under 80 characters.`);
+    if (body.length > 2000) throw new BadRequestException(`Reply ${i + 1}: keep the text under 2,000 characters.`);
+    return { title, body };
+  });
+}
+
 @Injectable()
 export class SettingsService {
   constructor(private prisma: PrismaService) {}
@@ -78,5 +108,22 @@ export class SettingsService {
       update: { value: value as any, updatedById: userId },
     });
     return value;
+  }
+
+  async getSavedReplies(): Promise<SavedReply[]> {
+    if (!process.env.DATABASE_URL) return DEFAULT_SAVED_REPLIES;
+    const row = await this.prisma.portalSetting.findUnique({ where: { key: REPLIES_KEY } });
+    return row ? normaliseSavedReplies(row.value) : DEFAULT_SAVED_REPLIES;
+  }
+
+  async updateSavedReplies(input: unknown, userId: string): Promise<SavedReply[]> {
+    const replies = normaliseSavedReplies(input);
+    if (!process.env.DATABASE_URL) return replies;
+    await this.prisma.portalSetting.upsert({
+      where: { key: REPLIES_KEY },
+      create: { key: REPLIES_KEY, value: replies as any, updatedById: userId },
+      update: { value: replies as any, updatedById: userId },
+    });
+    return replies;
   }
 }

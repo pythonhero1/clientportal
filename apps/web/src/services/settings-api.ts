@@ -207,3 +207,24 @@ export async function revokeSession(sessionId: string): Promise<void> {
     throw new Error('Failed to revoke session');
   }
 }
+
+export interface SavedReply {
+  title: string;
+  body: string;
+}
+
+async function ownerSettingsCall<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}/api/admin/settings/${path}`, {
+    ...init,
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error((Array.isArray(body?.message) ? body.message.join(' ') : body?.message) || `Request failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export const fetchSavedReplies = () => ownerSettingsCall<SavedReply[]>('saved-replies');
+export const saveSavedReplies = (replies: SavedReply[]) =>
+  ownerSettingsCall<SavedReply[]>('saved-replies', { method: 'PUT', body: JSON.stringify({ replies }) });

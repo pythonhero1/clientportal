@@ -1,5 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Optional, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { NotificationsService } from '../notifications/services/notifications.service.js';
+import { NotificationType } from '@prisma/client';
 import { AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
@@ -10,6 +12,7 @@ export class ProjectsService {
   constructor(
     private prisma: PrismaService,
     private onboardingService: OnboardingService,
+    @Optional() private notifications?: NotificationsService,
   ) {}
 
   async getProjectsForUser(user: AuthenticatedUser) {
@@ -272,6 +275,7 @@ export class ProjectsService {
       return { id: projectId, ...dto, updatedAt: new Date().toISOString() };
     }
 
+    const before = await this.prisma.project.findUnique({ where: { id: projectId }, select: { status: true } });
     const updated = await this.prisma.project.update({
       where: { id: projectId },
       data: {
@@ -292,7 +296,33 @@ export class ProjectsService {
       },
     });
 
+    if (dto.status === 'COMPLETED' && before?.status !== 'COMPLETED') {
+      await this.sendCompletionThanks(projectId, updated.name);
+    }
+
     return updated;
+  }
+
+  /** Thanks the client when a project is completed and asks for a review and referrals. */
+  private async sendCompletionThanks(projectId: string, projectName: string) {
+    if (!this.notifications) return;
+    const reviewUrl = (process.env.REVIEW_URL || '').trim();
+    const safeReview = /^https:\/\//i.test(reviewUrl) ? reviewUrl : '';
+    const message = safeReview
+      ? `Thank you for working with me on ${projectName}! If you're happy with the result, a short review would mean a lot: ${safeReview}\n\nAnd if you know anyone who needs a website, I'd love an introduction.`
+      : `Thank you for working with me on ${projectName}! If you're happy with the result, I'd be grateful for a few words I can share as a testimonial. Just reply in Messages.\n\nAnd if you know anyone who needs a website, I'd love an introduction.`;
+    const members = await this.prisma.projectMembership.findMany({ where: { projectId }, select: { userId: true } });
+    for (const m of members) {
+      await this.notifications
+        .createNotification(m.userId, {
+          type: NotificationType.MILESTONE_UPDATED,
+          title: `${projectName} is complete 🎉`,
+          message,
+          link: '/messages',
+          data: { projectId, reviewUrl: safeReview || undefined },
+        })
+        .catch(() => {});
+    }
   }
 
   async deleteProject(projectId: string, ownerId: string) {

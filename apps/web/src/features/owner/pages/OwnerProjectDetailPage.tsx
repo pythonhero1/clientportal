@@ -7,6 +7,7 @@ import {
   addOwnerWebsite,
   addOwnerMilestone,
   approveOwnerKickoff,
+  updateOwnerProject,
   fetchOnboarding,
   type OnboardingProgress,
 } from '../../../services/projects-api';
@@ -20,6 +21,7 @@ import {
   Circle,
   Sparkles,
   ListChecks,
+  PartyPopper,
 } from 'lucide-react';
 
 const pretty = (v?: string) => (v ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') : '');
@@ -107,6 +109,20 @@ export const OwnerProjectDetailPage: React.FC = () => {
     }
   };
 
+  const handleComplete = async () => {
+    if (!window.confirm('Mark this project as complete? The client gets a thank-you message asking for a review and referrals.')) return;
+    setKickoffSubmitting(true);
+    try {
+      await updateOwnerProject(projectId, { status: 'COMPLETED' });
+      setActionNotice('Project marked complete. The client has been thanked and asked for a review.');
+      loadData();
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setKickoffSubmitting(false);
+    }
+  };
+
   if (loading || !data) {
     return (
       <div style={pageContainerStyle}>
@@ -118,7 +134,8 @@ export const OwnerProjectDetailPage: React.FC = () => {
   }
 
   const { project, websites, milestones } = data;
-  const isKickoffActive = project.status === 'ACTIVE';
+  const isOnboarding = project.status === 'ONBOARDING';
+  const isInProgress = project.status === 'ACTIVE' || project.status === 'IN_REVIEW';
 
   return (
     <div style={pageContainerStyle}>
@@ -155,8 +172,8 @@ export const OwnerProjectDetailPage: React.FC = () => {
               <p style={subtitleStyle}>{project.description || 'No description yet.'}</p>
             </div>
 
-            {/* Kickoff Approval Button */}
-            {!isKickoffActive ? (
+            {/* Header action depends on where the project is */}
+            {isOnboarding ? (
               <div style={kickoffBoxStyle}>
                 <button
                   onClick={handleKickoffApproval}
@@ -167,10 +184,21 @@ export const OwnerProjectDetailPage: React.FC = () => {
                   <span>{kickoffSubmitting ? 'Confirming…' : 'Confirm kickoff'}</span>
                 </button>
               </div>
+            ) : isInProgress ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                <div style={kickoffConfirmedBadgeStyle}>
+                  <CheckCircle2 size={16} />
+                  <span>Kickoff confirmed</span>
+                </div>
+                <button onClick={handleComplete} disabled={kickoffSubmitting} style={addSmallBtnStyle}>
+                  <PartyPopper size={13} />
+                  <span>{kickoffSubmitting ? 'Saving…' : 'Mark project complete'}</span>
+                </button>
+              </div>
             ) : (
               <div style={kickoffConfirmedBadgeStyle}>
                 <CheckCircle2 size={16} />
-                <span>Kickoff confirmed</span>
+                <span>{project.status === 'COMPLETED' ? 'Project complete' : pretty(project.status)}</span>
               </div>
             )}
           </div>

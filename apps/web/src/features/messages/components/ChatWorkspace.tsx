@@ -139,6 +139,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               isSending={isSending}
               isConnected={isConnected}
               projectId={activeConversation.projectId}
+              savedReplies={viewer !== 'client'}
             />
           </>
         ) : (

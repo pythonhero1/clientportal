@@ -20,6 +20,7 @@ import { API_BASE_URL } from '../../../services/api-client';
 import { getFreshAuthHeaders } from '../../../services/projects-api';
 import { messagesApi, type ConversationDto } from '../../../services/messages-api';
 import { useCurrentUser } from '../../../services/session';
+import { RevenueOverview } from '../components/RevenueOverview';
 import { conversationTitle, counterpart, shortTime } from '../../messages/utils/conversation';
 
 interface PendingUser {
@@ -138,6 +139,8 @@ export const OwnerDashboardPage: React.FC = () => {
           loading={loading}
         />
       </div>
+
+      <RevenueOverview />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Approvals queue */}

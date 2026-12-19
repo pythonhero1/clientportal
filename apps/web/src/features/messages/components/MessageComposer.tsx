@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Paperclip, SendHorizontal, X, FileText, Loader2 } from 'lucide-react';
 import type { FileVersionDto } from '../../../services/files-api';
 import { AttachmentPickerModal } from './AttachmentPickerModal';
+import { SavedReplies } from './SavedReplies';
 import { cn } from '../../../utils/cn';
 
 interface MessageComposerProps {
@@ -9,9 +10,11 @@ interface MessageComposerProps {
   isSending: boolean;
   isConnected: boolean;
   projectId?: string | null;
+  /** Stephen's view: show saved replies. */
+  savedReplies?: boolean;
 }
 
-export const MessageComposer: React.FC<MessageComposerProps> = ({ onSend, isSending, projectId }) => {
+export const MessageComposer: React.FC<MessageComposerProps> = ({ onSend, isSending, projectId, savedReplies }) => {
   const [content, setContent] = useState('');
   const [attachedVersions, setAttachedVersions] = useState<FileVersionDto[]>([]);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -94,6 +97,14 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({ onSend, isSend
           >
             <Paperclip className="w-4.5 h-4.5" />
           </button>
+          {savedReplies && (
+            <SavedReplies
+              onInsert={(text) => {
+                setContent((c) => (c.trim() ? `${c.trimEnd()}\n\n${text}` : text));
+                requestAnimationFrame(() => textareaRef.current?.focus());
+              }}
+            />
+          )}
 
           <textarea
             ref={textareaRef}

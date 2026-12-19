@@ -1,5 +1,6 @@
-import React from 'react';
-import { Menu, Bell, Sun, Moon, MessageSquare } from 'lucide-react';
+import { CommandPalette } from '../../components/CommandPalette';
+import React, { useEffect, useState } from 'react';
+import { Menu, Bell, Sun, Moon, MessageSquare, Search } from 'lucide-react';
 import { useUnreadMessages } from '../../services/unread';
 import { UserMenu } from './UserMenu';
 import { useTheme } from '../../hooks/useTheme';
@@ -25,6 +26,18 @@ export const TopBar: React.FC<TopBarProps> = ({
   const { total: unreadMessages } = useUnreadMessages();
   const location = useLocation();
   const isAdmin = role === 'Admin' || role === 'Owner';
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const getPageTitle = (rawPath: string): string => {
     const pathname = rawPath.replace(/\/+$/, '') || '/';
@@ -82,6 +95,23 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="flex items-center gap-1 md:gap-2">
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="hidden md:inline-flex items-center gap-2 h-9 rounded-full border border-[var(--border)] bg-[var(--surface)] pl-3 pr-2 text-xs text-[var(--muted-text)] hover:text-[var(--text)] hover:border-[var(--border-strong)] transition-colors"
+          aria-label="Search the portal"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span className="mr-3">Search…</span>
+          <kbd className="rounded-md bg-[var(--surface-raised)] px-1.5 py-0.5 text-[0.625rem] font-semibold">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="md:hidden w-9 h-9 flex items-center justify-center rounded-full text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]"
+          aria-label="Search the portal"
+        >
+          <Search className="w-4 h-4" />
+        </button>
+        <CommandPalette isAdmin={isAdmin} open={paletteOpen} onOpenChange={setPaletteOpen} />
         <button
           onClick={toggleTheme}
           className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"

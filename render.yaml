@@ -52,3 +52,16 @@ services:
         sync: false
       - key: VAPID_SUBJECT
         value: mailto:stephenoderinde@gmail.com
+      # Email notifications (Resend). Both must be set; until then no emails are sent.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
+      # Optional: Google PageSpeed API key for website speed scores.
+      - key: PAGESPEED_API_KEY
+        sync: false
+      # Optional: review link (e.g. Google review) sent to clients when a project is completed.
+      - key: REVIEW_URL
+        sync: false
