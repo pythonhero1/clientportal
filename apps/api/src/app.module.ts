@@ -14,6 +14,7 @@ import { MeetingsModule } from './meetings/meetings.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { SupportModule } from './support/support.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { SupportModule } from './support/support.module.js';
     CalendarModule,
     NotificationsModule,
     SupportModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
+import type { BankAccountDetails } from '../../settings/settings.service.js';
 
 export interface InvoicePdfData {
   invoiceNumber: string;
@@ -24,17 +25,22 @@ export interface InvoicePdfData {
     unitPrice: string | number;
     amount: string | number;
   }>;
+  /** Stephen's saved bank accounts (Payment details page). */
+  bankAccounts?: BankAccountDetails[];
+}
+
+/** The account in the invoice's currency, else the first one. */
+export function pickBankAccount(accounts: BankAccountDetails[] | undefined, currency: string): BankAccountDetails | null {
+  if (!accounts?.length) return null;
+  return accounts.find((a) => a.currency === currency) || accounts[0];
 }
 
 @Injectable()
 export class PdfService {
-  private readonly sellerName = process.env.SELLER_LEGAL_NAME || 'Oderinde Stephen Studio / Consulting';
+  private readonly sellerName = process.env.SELLER_LEGAL_NAME || 'Oderinde Stephen';
   private readonly sellerAddress = process.env.SELLER_ADDRESS || 'Lagos, Nigeria';
-  private readonly sellerTaxId = process.env.SELLER_TAX_ID || 'TIN-98765432-001';
-  private readonly bankName = process.env.SELLER_BANK_NAME || 'Access Bank Plc';
-  private readonly accountName = process.env.SELLER_ACCOUNT_NAME || 'Oderinde Stephen';
-  private readonly accountNumber = process.env.SELLER_ACCOUNT_NUMBER || '0123456789';
-  private readonly swiftCode = process.env.SELLER_SWIFT_CODE || 'ACCNGLLA';
+  /** Only printed when configured; never a placeholder. */
+  private readonly sellerTaxId = process.env.SELLER_TAX_ID || '';
 
   async generateInvoicePdf(data: InvoicePdfData): Promise<Buffer> {
     return new Promise((resolve, reject) => {
@@ -56,7 +62,7 @@ export class PdfService {
         doc.fontSize(22).font('Helvetica-Bold').text(this.sellerName, 48, 48);
         doc.fontSize(9).font('Helvetica').fillColor('#666666')
           .text(this.sellerAddress, 48, 74)
-          .text(`Tax ID: ${this.sellerTaxId}`, 48, 88)
+          .text(this.sellerTaxId ? `Tax ID: ${this.sellerTaxId}` : 'oderindestephen.com', 48, 88)
           .text('portal.oderindestephen.com', 48, 102);
 
         // Invoice Meta Block (Right aligned)
@@ -65,7 +71,7 @@ export class PdfService {
         doc.fontSize(10).font('Helvetica-Bold').fillColor('#2563EB')
           .text(data.invoiceNumber || 'UNISSUED DRAFT', 350, 72, { align: 'right' });
         doc.fontSize(9).font('Helvetica').fillColor('#4B5563')
-          .text(`Status: ${data.status}`, 350, 88, { align: 'right' })
+          .text(`Status: ${({ PAID: "Paid", PARTIALLY_PAID: "Part paid", ISSUED: "Awaiting payment", OVERDUE: "Overdue", CANCELLED: "Cancelled", DRAFT: "Draft" } as Record<string, string>)[data.status] || data.status}`, 350, 88, { align: 'right' })
           .text(`Issue Date: ${data.issuedAt ? new Date(data.issuedAt).toLocaleDateString('en-US', { dateStyle: 'medium' }) : 'Draft'}`, 350, 102, { align: 'right' })
           .text(`Due Date: ${new Date(data.dueDate).toLocaleDateString('en-US', { dateStyle: 'medium' })}`, 350, 116, { align: 'right' });
 
@@ -142,12 +148,18 @@ export class PdfService {
         const bankTop = currentY + 30;
         doc.rect(48, bankTop, 270, 95).fill('#F9FAFB').strokeColor('#E5E7EB').stroke();
         doc.fillColor('#111827').fontSize(9).font('Helvetica-Bold').text('BANK TRANSFER REMITTANCE', 58, bankTop + 8);
-        doc.fontSize(8.5).font('Helvetica').fillColor('#4B5563')
-          .text(`Bank Name: ${this.bankName}`, 58, bankTop + 24)
-          .text(`Account Name: ${this.accountName}`, 58, bankTop + 37)
-          .text(`Account Number: ${this.accountNumber}`, 58, bankTop + 50)
-          .text(`SWIFT / BIC: ${this.swiftCode}`, 58, bankTop + 63)
-          .text(`Payment Ref: ${data.invoiceNumber || 'Invoice ID'}`, 58, bankTop + 76);
+        const acct = pickBankAccount(data.bankAccounts, data.currency);
+        const lines = acct
+          ? [
+              `Bank: ${acct.bankName}`,
+              `Account name: ${acct.accountName}`,
+              `Account number: ${acct.accountNumber}`,
+              acct.swiftCode ? `SWIFT / BIC: ${acct.swiftCode}` : acct.iban ? `IBAN: ${acct.iban}` : `Currency: ${acct.currency}`,
+            ]
+          : ['Bank details are shown in your client portal', 'under Invoices → Pay by bank transfer,', 'or message Stephen for them.', ''];
+        doc.fontSize(8.5).font('Helvetica').fillColor('#4B5563');
+        lines.forEach((line, i) => doc.text(line, 58, bankTop + 24 + i * 13));
+        doc.text(`Payment ref: ${data.invoiceNumber || 'Invoice ID'}`, 58, bankTop + 76);
 
         // Notes / Footer
         if (data.notes) {

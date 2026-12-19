@@ -3,7 +3,9 @@ import { Card } from '../../../components/ui/Card.js';
 import { Badge } from '../../../components/ui/Badge.js';
 import { Button } from '../../../components/ui/Button.js';
 import { useOwnerInvoices } from '../hooks/useOwnerInvoices.js';
-import { previewOwnerInvoicePdf } from '../../../services/invoices-api.js';
+import { formatMoney, previewOwnerInvoicePdf } from '../../../services/invoices-api.js';
+import { invoiceStatus } from '../../invoices/utils/status';
+import { PaymentReviewQueue } from '../components/PaymentReviewQueue';
 import type { InvoiceRecord } from '../../../services/invoices-api.js';
 import { CreateInvoiceModal } from '../components/CreateInvoiceModal.js';
 import { RecordPaymentModal } from '../components/RecordPaymentModal.js';
@@ -29,11 +31,7 @@ export const OwnerInvoicesPage: React.FC = () => {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [activeInvoice, setActiveInvoice] = useState<InvoiceRecord | null>(null);
 
-  const formatMoney = (val: string | number, currency: string = 'USD') => {
-    const symbol = currency === 'NGN' ? '₦' : '$';
-    const num = typeof val === 'number' ? val : parseFloat(val.toString());
-    return `${symbol}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
+  const [queueKey, setQueueKey] = useState(0);
 
   const handleOpenPayment = (inv: InvoiceRecord) => {
     setActiveInvoice(inv);
@@ -46,7 +44,7 @@ export const OwnerInvoicesPage: React.FC = () => {
   };
 
   const handleIssueInvoice = async (inv: InvoiceRecord) => {
-    if (confirm(`Formally issue invoice ${inv.id}? This will allocate an immutable sequential serial number.`)) {
+    if (confirm('Issue this invoice? It gets its invoice number and the client is notified.')) {
       try {
         await issue(inv.id);
       } catch (err: any) {
@@ -75,7 +73,7 @@ export const OwnerInvoicesPage: React.FC = () => {
             Billing & Invoices
           </h1>
           <p className="text-sm text-[var(--muted-text)] mt-1">
-            Generate itemized invoices, allocate sequential serial numbers, produce PDF statements, and record settlements.
+            Create and issue invoices, confirm direct payments as full or partial, and download PDFs.
           </p>
         </div>
 
@@ -83,7 +81,10 @@ export const OwnerInvoicesPage: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={refetch}
+            onClick={() => {
+              refetch();
+              setQueueKey((k) => k + 1);
+            }}
             leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
           >
             Refresh
@@ -99,19 +100,21 @@ export const OwnerInvoicesPage: React.FC = () => {
         </div>
       </div>
 
+      <PaymentReviewQueue refreshKey={queueKey} onReviewed={refetch} />
+
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {statusOptions.map((st) => (
           <button
             key={st || 'all'}
             onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wider transition-all uppercase shrink-0 ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 ${
               statusFilter === st
                 ? 'bg-[var(--primary)] text-white'
                 : 'bg-[var(--surface-raised)] text-[var(--muted-text)] hover:text-[var(--text)] border border-[var(--border)]'
             }`}
           >
-            {st || 'All Statuses'}
+            {({ '': 'All', DRAFT: 'Drafts', ISSUED: 'Awaiting payment', PARTIALLY_PAID: 'Part paid', PAID: 'Paid', CANCELLED: 'Cancelled' } as Record<string, string>)[st] || st}
           </button>
         ))}
       </div>
@@ -160,19 +163,8 @@ export const OwnerInvoicesPage: React.FC = () => {
                         <span className="font-bold text-base text-[var(--text)]">
                           {inv.invoiceNumber || 'UNISSUED DRAFT'}
                         </span>
-                        <Badge
-                          variant={
-                            isPaid
-                              ? 'success'
-                              : isDraft
-                                ? 'neutral'
-                                : isCancelled
-                                  ? 'danger'
-                                  : 'accent'
-                          }
-                          size="sm"
-                        >
-                          {inv.status}
+                        <Badge variant={invoiceStatus(inv).variant} size="sm">
+                          {invoiceStatus(inv).label}
                         </Badge>
                       </div>
                       <p className="text-xs text-[var(--muted-text)] mt-0.5">
@@ -226,7 +218,7 @@ export const OwnerInvoicesPage: React.FC = () => {
                           leftIcon={<CreditCard className="w-3.5 h-3.5" />}
                           onClick={() => handleOpenPayment(inv)}
                         >
-                          Settle
+                          Record payment
                         </Button>
                       )}
 

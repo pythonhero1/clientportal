@@ -15,6 +15,7 @@ import { DesignatedBillingContactGuard } from './guards/designated-billing-conta
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
 import { InvoicesService } from './services/invoices.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import { PdfService } from './services/pdf.service.js';
 import { SubmitPaymentEvidenceDto } from './dto/submit-payment-evidence.dto.js';
 
@@ -24,6 +25,7 @@ export class InvoicesController {
   constructor(
     private invoicesService: InvoicesService,
     private pdfService: PdfService,
+    private settingsService: SettingsService,
   ) {}
 
   /**
@@ -82,6 +84,7 @@ export class InvoicesController {
       clientName: invoice.client?.name || 'Designated Billing Contact',
       clientEmail: invoice.client?.email || '',
       items: invoice.items || [],
+      bankAccounts: (await this.settingsService.getPaymentSettings()).bankAccounts,
     });
 
     const filename = `${invoice.invoiceNumber || 'INVOICE'}.pdf`;
@@ -96,10 +99,11 @@ export class InvoicesController {
    */
   @Post(':invoiceId/payment-evidence')
   async submitPaymentEvidence(
+    @Param('projectId') projectId: string,
     @Param('invoiceId') invoiceId: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: SubmitPaymentEvidenceDto,
   ) {
-    return this.invoicesService.submitPaymentEvidence(invoiceId, user.id, dto);
+    return this.invoicesService.submitPaymentEvidence(invoiceId, user.id, dto, projectId);
   }
 }

@@ -66,7 +66,9 @@ export const TopBar: React.FC<TopBarProps> = ({
         return 'File Review & 90-Day Lifecycle';
       case '/admin/invoices':
       case '/owner/invoices':
-        return 'Billing & Invoice Issuance';
+        return 'Billing & Invoices';
+      case '/admin/settings/payments':
+        return 'Payment details';
       case '/admin/support':
       case '/owner/support':
         return 'Client Ticket Support Queue';

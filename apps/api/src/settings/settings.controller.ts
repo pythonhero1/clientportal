@@ -1,0 +1,38 @@
+import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
+import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard.js';
+import { AccountStatusGuard } from '../auth/guards/account-status.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { OwnerMfaGuard } from '../auth/guards/owner-mfa.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../auth/decorators/current-user.decorator.js';
+import { SettingsService } from './settings.service.js';
+
+/** Payment details clients need to pay by direct transfer. Signed-in, approved accounts only. */
+@Controller('settings')
+@UseGuards(ClerkAuthGuard, AccountStatusGuard)
+export class SettingsController {
+  constructor(private settings: SettingsService) {}
+
+  @Get('payment')
+  getPayment() {
+    return this.settings.getPaymentSettings();
+  }
+}
+
+@Controller('admin/settings')
+@UseGuards(ClerkAuthGuard, RolesGuard, OwnerMfaGuard)
+@Roles('Owner')
+export class OwnerSettingsController {
+  constructor(private settings: SettingsService) {}
+
+  @Get('payment')
+  getPayment() {
+    return this.settings.getPaymentSettings();
+  }
+
+  @Put('payment')
+  updatePayment(@Body() body: unknown, @CurrentUser() user: AuthenticatedUser) {
+    return this.settings.updatePaymentSettings(body, user.id);
+  }
+}

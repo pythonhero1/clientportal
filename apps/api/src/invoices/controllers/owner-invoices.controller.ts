@@ -16,8 +16,10 @@ import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../auth/decorators/current-user.decorator.js';
 import { InvoicesService } from '../services/invoices.service.js';
+import { SettingsService } from '../../settings/settings.service.js';
 import { PdfService } from '../services/pdf.service.js';
 import { CreateInvoiceDto } from '../dto/create-invoice.dto.js';
+import { ReviewPaymentDto } from '../dto/review-payment.dto.js';
 import { IssueInvoiceDto } from '../dto/issue-invoice.dto.js';
 import { RecordPaymentDto } from '../dto/record-payment.dto.js';
 import { CancelInvoiceDto } from '../dto/cancel-invoice.dto.js';
@@ -30,6 +32,7 @@ export class OwnerInvoicesController {
   constructor(
     private invoicesService: InvoicesService,
     private pdfService: PdfService,
+    private settingsService: SettingsService,
   ) {}
 
   /**
@@ -83,6 +86,19 @@ export class OwnerInvoicesController {
   }
 
   /**
+   * Owner: approve a client-reported payment as full or partial, or reject it
+   */
+  @Post(':invoiceId/payments/:paymentId/review')
+  async reviewPayment(
+    @Param('invoiceId') invoiceId: string,
+    @Param('paymentId') paymentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ReviewPaymentDto,
+  ) {
+    return this.invoicesService.reviewPayment(invoiceId, paymentId, user.id, dto);
+  }
+
+  /**
    * Owner: Void / cancel invoice
    */
   @Post(':invoiceId/cancel')
@@ -129,6 +145,7 @@ export class OwnerInvoicesController {
       clientName: invoice.client?.name || 'Designated Billing Contact',
       clientEmail: invoice.client?.email || '',
       items: invoice.items || [],
+      bankAccounts: (await this.settingsService.getPaymentSettings()).bankAccounts,
     });
 
     const filename = `${invoice.invoiceNumber || 'INVOICE'}.pdf`;

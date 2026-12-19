@@ -153,5 +153,10 @@
     "path": "/admin/support/",
     "title": "Support queue",
     "group": "admin"
+  },
+  {
+    "path": "/admin/settings/payments/",
+    "title": "Payment details",
+    "group": "admin"
   }
 ]

@@ -225,7 +225,7 @@ export class ProjectsService {
       }
 
       // 4. Initialize 6 onboarding steps
-      await this.onboardingService.initializeSteps(project.id);
+      await this.onboardingService.initializeSteps(project.id, tx);
 
       // 5. Initialize default baseline milestones
       const baselineMilestones = [

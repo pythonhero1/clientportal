@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { OwnerInvoicesPage } from './OwnerInvoicesPage.js';
 import * as invoicesApi from '../../../services/invoices-api.js';
 
-vi.mock('../../../services/invoices-api.js', () => ({
+vi.mock('../../../services/invoices-api.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/invoices-api.js')>()),
   fetchOwnerLedger: vi.fn(),
   createDraftInvoice: vi.fn(),
   issueInvoice: vi.fn(),
@@ -41,7 +42,7 @@ describe('OwnerInvoicesPage (Owner Billing Suite)', () => {
 
     expect(await screen.findByText('Billing & Invoices')).toBeInTheDocument();
     expect(await screen.findByText('UNISSUED DRAFT')).toBeInTheDocument();
-    expect(screen.getAllByText('DRAFT').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Draft').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('$3,000.00').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: /Issue New Invoice/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Issue$/i })).toBeInTheDocument();

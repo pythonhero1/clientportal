@@ -37,6 +37,7 @@ import { OwnerProjectsPage } from '../features/owner/pages/OwnerProjectsPage';
 import { OwnerProjectDetailPage } from '../features/owner/pages/OwnerProjectDetailPage';
 import { OwnerFilesPage } from '../features/owner/pages/OwnerFilesPage';
 import { OwnerInvoicesPage } from '../features/owner/pages/OwnerInvoicesPage';
+import { OwnerPaymentSettingsPage } from '../features/owner/pages/OwnerPaymentSettingsPage';
 import { OwnerSupportPage } from '../features/owner/pages/OwnerSupportPage';
 import { OwnerMessagesPage } from '../features/owner/pages/OwnerMessagesPage';
 import { OwnerMeetingsPage } from '../features/owner/pages/OwnerMeetingsPage';
@@ -132,6 +133,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/admin/files" element={<OwnerFilesPage />} />
         <Route path="/admin/messages" element={<OwnerMessagesPage />} />
         <Route path="/admin/invoices" element={<OwnerInvoicesPage />} />
+        <Route path="/admin/settings/payments" element={<OwnerPaymentSettingsPage />} />
         <Route path="/admin/support" element={<OwnerSupportPage />} />
         <Route path="/admin/meetings" element={<OwnerMeetingsPage />} />
         <Route path="/admin/notifications" element={<NotificationsPage />} />

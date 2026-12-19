@@ -561,6 +561,13 @@ model PaymentRecord {
   reference       String?
   evidenceNote    String?             @db.Text
   proofStorageKey String?
+  /// Link to a receipt the client shared (Google Drive, Dropbox, ...).
+  proofUrl        String?
+  /// Date the client says the transfer was made.
+  paidOn          DateTime?
+  /// Stephen's note when approving or rejecting a client-reported payment.
+  reviewNote      String?             @db.Text
+  reviewedAt      DateTime?
   recordedById    String
   recordedBy      User                @relation("RecordedPayments", fields: [recordedById], references: [id])
   confirmedAt     DateTime?
@@ -764,3 +771,11 @@ model HelpArticle {
 }
 
 
+
+/// Portal-wide settings edited by Stephen (e.g. bank details for direct payment).
+model PortalSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}

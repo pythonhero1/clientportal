@@ -1,13 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { InvoicesPage } from './InvoicesPage.js';
 import * as invoicesApi from '../../../services/invoices-api.js';
 import * as projectsApi from '../../../services/projects-api.js';
 
-vi.mock('../../../services/invoices-api.js', () => ({
+vi.mock('../../../services/invoices-api.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/invoices-api.js')>()),
   fetchProjectInvoices: vi.fn(),
   downloadInvoicePdf: vi.fn(),
   submitPaymentEvidence: vi.fn(),
+  fetchPaymentSettings: vi.fn(),
 }));
 
 vi.mock('../../../services/projects-api.js', () => ({
@@ -38,7 +41,7 @@ describe('InvoicesPage (Screen 11 - Figma 4:508)', () => {
         taxAmount: '150.00',
         totalAmount: '2150.00',
         amountPaid: '0.00',
-        dueDate: '2026-11-15T00:00:00.000Z',
+        dueDate: '2999-11-15T00:00:00.000Z',
         issuedAt: '2026-10-18T00:00:00.000Z',
         notes: 'Deposit for Architecture & Design Tokens',
         items: [
@@ -48,11 +51,11 @@ describe('InvoicesPage (Screen 11 - Figma 4:508)', () => {
       },
     ]);
 
-    render(<InvoicesPage />);
+    render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
 
     expect(await screen.findByText('Invoices & Billing')).toBeInTheDocument();
     expect(await screen.findByText('INV-2026-0001')).toBeInTheDocument();
-    expect(screen.getByText('ISSUED')).toBeInTheDocument();
+    expect(screen.getByText('Awaiting payment')).toBeInTheDocument();
     expect(screen.getByText('$2,150.00')).toBeInTheDocument();
     expect(screen.getByText('Deposit for Architecture & Design Tokens')).toBeInTheDocument();
   });
@@ -60,7 +63,7 @@ describe('InvoicesPage (Screen 11 - Figma 4:508)', () => {
   it('renders designated billing contact restriction card when unauthorized', async () => {
     (invoicesApi.fetchProjectInvoices as any).mockRejectedValue(new Error('NOT_BILLING_CONTACT'));
 
-    render(<InvoicesPage />);
+    render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
 
     expect(await screen.findByText('Designated Billing Contact Required')).toBeInTheDocument();
     expect(
@@ -92,7 +95,7 @@ describe('InvoicesPage (Screen 11 - Figma 4:508)', () => {
       },
     ]);
 
-    render(<InvoicesPage />);
+    render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
 
     expect(await screen.findByText('INV-2026-0002', {}, { timeout: 4000 })).toBeInTheDocument();
     const detailsBtn = await screen.findByRole('button', { name: /Details/i }, { timeout: 4000 });
@@ -101,10 +104,33 @@ describe('InvoicesPage (Screen 11 - Figma 4:508)', () => {
     expect(await screen.findByText('Itemized Deliverables & Scope')).toBeInTheDocument();
     expect(screen.getByText('Component Library Deliverable')).toBeInTheDocument();
 
-    const bankDetailsBtn = screen.getByRole('button', { name: /Bank Details/i });
-    fireEvent.click(bankDetailsBtn);
+    (invoicesApi.fetchPaymentSettings as any).mockResolvedValue({
+      bankAccounts: [
+        { id: 'a1', label: 'USD account', currency: 'USD', bankName: 'Example Bank', accountName: 'Oderinde Stephen', accountNumber: '12345678' },
+      ],
+      instructions: 'Use the invoice number as reference.',
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Pay by bank transfer/i }));
 
-    expect(await screen.findByText('Bank Remittance Details')).toBeInTheDocument();
-    expect(screen.getByText('Access Bank Plc')).toBeInTheDocument();
+    // Details come from Stephen's saved settings, never from hard-coded values.
+    expect(await screen.findByText('Example Bank')).toBeInTheDocument();
+    expect(screen.getByText('12345678')).toBeInTheDocument();
+    expect(screen.getByText('Use the invoice number as reference.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /I’ve made the payment/i })).toBeInTheDocument();
+  });
+
+  it('tells the client to message Stephen when no bank details are saved', async () => {
+    (invoicesApi.fetchProjectInvoices as any).mockResolvedValue([
+      {
+        id: 'inv_3', invoiceNumber: 'INV-2026-0003', projectId: 'proj_alpha', clientId: 'client_1', status: 'ISSUED',
+        currency: 'NGN', subtotal: '100', taxRate: '0', taxAmount: '0', totalAmount: '100', amountPaid: '0',
+        dueDate: '2999-01-01T00:00:00.000Z', items: [], payments: [],
+      },
+    ]);
+    (invoicesApi.fetchPaymentSettings as any).mockResolvedValue({ bankAccounts: [] });
+    render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Details/i }, { timeout: 4000 }));
+    fireEvent.click(screen.getByRole('button', { name: /Pay by bank transfer/i }));
+    expect(await screen.findByText('Bank details aren’t available here yet.')).toBeInTheDocument();
   });
 });

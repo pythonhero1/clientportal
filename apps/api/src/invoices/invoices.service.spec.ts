@@ -146,4 +146,57 @@ describe('InvoicesService (Unit)', () => {
       expect(ownerView.find((i) => i.id === draft.id)).toBeDefined();
     });
   });
+
+  describe('Direct payment review', () => {
+    const issue = async (total = 1000) => {
+      const draft = await service.createDraft('owner_1', {
+        projectId: 'proj_pay',
+        clientId: 'client_1',
+        dueDate: '2027-01-15T00:00:00.000Z',
+        items: [{ description: 'Website build', quantity: 1, unitPrice: total }],
+      });
+      return service.issueInvoice(draft.id);
+    };
+
+    it("refuses a payment report for another project's invoice", async () => {
+      const inv = await issue();
+      await expect(
+        service.submitPaymentEvidence(inv.id, 'client_1', { reference: 'TRX1' }, 'proj_other'),
+      ).rejects.toThrow('Invoice not found');
+    });
+
+    it('refuses a reported amount above the balance due', async () => {
+      const inv = await issue(500);
+      await expect(
+        service.submitPaymentEvidence(inv.id, 'client_1', { reference: 'TRX1', amount: 600 }, 'proj_pay'),
+      ).rejects.toThrow('more than the balance due');
+    });
+
+    it('approves a report as partial, then the rest as full', async () => {
+      const inv = await issue(1000);
+      const first = await service.submitPaymentEvidence(inv.id, 'client_1', { reference: 'TRX1', amount: 400, proofUrl: 'https://drive.google.com/file/d/abc' }, 'proj_pay');
+      expect(first.proofUrl).toBe('https://drive.google.com/file/d/abc');
+
+      const afterPartial: any = await service.reviewPayment(inv.id, first.id, 'owner_1', { decision: 'PARTIAL', amount: 300, note: 'Received 300 so far' });
+      expect(afterPartial.status).toBe(InvoiceStatus.PARTIALLY_PAID);
+      expect(afterPartial.amountPaid).toBe('300.00');
+
+      const second = await service.submitPaymentEvidence(inv.id, 'client_1', { reference: 'TRX2' }, 'proj_pay');
+      expect(second.amount).toBe('700.00');
+      const afterFull: any = await service.reviewPayment(inv.id, second.id, 'owner_1', { decision: 'FULL' });
+      expect(afterFull.status).toBe(InvoiceStatus.PAID);
+      expect(afterFull.amountPaid).toBe('1000.00');
+
+      await expect(service.reviewPayment(inv.id, second.id, 'owner_1', { decision: 'FULL' })).rejects.toThrow('already been reviewed');
+    });
+
+    it('rejects a report without changing the balance, and needs an amount for partial', async () => {
+      const inv = await issue(800);
+      const rep = await service.submitPaymentEvidence(inv.id, 'client_1', { reference: 'TRX9' }, 'proj_pay');
+      await expect(service.reviewPayment(inv.id, rep.id, 'owner_1', { decision: 'PARTIAL' })).rejects.toThrow('Enter the amount');
+      const after: any = await service.reviewPayment(inv.id, rep.id, 'owner_1', { decision: 'REJECT', note: 'Not received' });
+      expect(after.status).toBe(InvoiceStatus.ISSUED);
+      expect(after.payments.find((p: any) => p.id === rep.id).status).toBe(PaymentRecordStatus.REJECTED);
+    });
+  });
 });

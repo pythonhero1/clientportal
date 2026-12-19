@@ -1,7 +1,8 @@
 import React from 'react';
 import { Badge } from '../../../components/ui/Badge.js';
 import { Button } from '../../../components/ui/Button.js';
-import { downloadInvoicePdf } from '../../../services/invoices-api.js';
+import { downloadInvoicePdf, formatMoney as fmt } from '../../../services/invoices-api.js';
+import { invoiceStatus, paymentStatus, hasPendingPayment } from '../utils/status';
 import type { InvoiceRecord } from '../../../services/invoices-api.js';
 import { Receipt, Download, Landmark, UploadCloud, X, CheckCircle, Clock } from 'lucide-react';
 
@@ -22,11 +23,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 }) => {
   if (!isOpen || !invoice) return null;
 
-  const currencySymbol = invoice.currency === 'NGN' ? '₦' : '$';
-  const formatMoney = (val: string | number) => {
-    const num = typeof val === 'number' ? val : parseFloat(val.toString());
-    return `${currencySymbol}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
+  const formatMoney = (val: string | number) => fmt(val, invoice.currency);
 
   const balanceDue = (Number(invoice.totalAmount) - Number(invoice.amountPaid)).toFixed(2);
   const isPaid = invoice.status === 'PAID';
@@ -53,11 +50,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <h2 className="text-lg font-bold text-[var(--text)]">
                   {invoice.invoiceNumber || 'Draft Invoice'}
                 </h2>
-                <Badge
-                  variant={isPaid ? 'success' : invoice.status === 'PARTIALLY_PAID' ? 'accent' : 'neutral'}
-                  size="sm"
-                >
-                  {invoice.status}
+                <Badge variant={invoiceStatus(invoice).variant} size="sm">
+                  {invoiceStatus(invoice).label}
                 </Badge>
               </div>
               <p className="text-xs text-[var(--muted-text)] mt-0.5">
@@ -156,7 +150,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           {invoice.payments && invoice.payments.length > 0 && (
             <div>
               <h3 className="text-xs font-bold text-[var(--muted-text)] uppercase tracking-wider mb-2.5">
-                Payment History & Evidence Records
+                Payments
               </h3>
               <div className="space-y-2">
                 {invoice.payments.map((p) => (
@@ -167,19 +161,30 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     <div className="flex items-center gap-2.5">
                       {p.status === 'CONFIRMED' ? (
                         <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+                      ) : p.status === 'REJECTED' ? (
+                        <X className="w-4 h-4 text-[var(--danger-text)] shrink-0" />
                       ) : (
                         <Clock className="w-4 h-4 text-amber-500 shrink-0" />
                       )}
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-[var(--text)]">{formatMoney(p.amount)}</span>
-                          <Badge variant={p.status === 'CONFIRMED' ? 'success' : 'neutral'} size="sm">
-                            {p.status}
+                          <Badge variant={paymentStatus(p).variant} size="sm">
+                            {paymentStatus(p).label}
                           </Badge>
                         </div>
                         <p className="text-[0.6875rem] text-[var(--muted-text)] mt-0.5">
-                          Ref: {p.reference || 'N/A'} • {new Date(p.createdAt).toLocaleDateString()}
+                          Ref: {p.reference || '—'} • {new Date(p.paidOn || p.createdAt).toLocaleDateString()}
+                          {p.proofUrl && (
+                            <>
+                              {' • '}
+                              <a href={p.proofUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-link)] underline">
+                                Receipt
+                              </a>
+                            </>
+                          )}
                         </p>
+                        {p.reviewNote && <p className="text-[0.6875rem] text-[var(--text)] mt-1">Stephen: {p.reviewNote}</p>}
                       </div>
                     </div>
                   </div>
@@ -192,29 +197,26 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         {/* Footer Actions */}
         <div className="p-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3 shrink-0 bg-[var(--surface-raised)]/30">
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Landmark className="w-4 h-4" />}
-              onClick={onOpenBankDetails}
-            >
-              Bank Details
-            </Button>
-            {!isPaid && (
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<UploadCloud className="w-4 h-4" />}
-                onClick={onOpenPaymentProof}
-              >
-                Submit Transfer Memo
-              </Button>
+            {!isPaid && invoice.status !== 'CANCELLED' && (
+              <>
+                <Button variant="primary" size="sm" leftIcon={<Landmark className="w-4 h-4" />} onClick={onOpenBankDetails}>
+                  Pay by bank transfer
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<UploadCloud className="w-4 h-4" />}
+                  onClick={onOpenPaymentProof}
+                >
+                  {hasPendingPayment(invoice) ? 'Report another payment' : 'I’ve paid'}
+                </Button>
+              </>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             <Button
-              variant="primary"
+              variant="outline"
               size="sm"
               leftIcon={<Download className="w-4 h-4" />}
               onClick={handleDownloadPdf}

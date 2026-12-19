@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Button } from '../../../components/ui/Button.js';
-import { submitPaymentEvidence } from '../../../services/invoices-api.js';
-import type { InvoiceRecord } from '../../../services/invoices-api.js';
-import { UploadCloud, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Dialog } from '../../../components/ui/Dialog';
+import { Button } from '../../../components/ui/Button';
+import { balanceDue, formatMoney, submitPaymentEvidence } from '../../../services/invoices-api';
+import type { InvoiceRecord } from '../../../services/invoices-api';
+import { CheckCircle2 } from 'lucide-react';
 
 interface SubmitPaymentProofModalProps {
   isOpen: boolean;
@@ -11,121 +12,118 @@ interface SubmitPaymentProofModalProps {
   onSubmitted: () => void;
 }
 
-export const SubmitPaymentProofModal: React.FC<SubmitPaymentProofModalProps> = ({
-  isOpen,
-  onClose,
-  invoice,
-  onSubmitted,
-}) => {
+const inputClass =
+  'w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--muted-text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]';
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export const SubmitPaymentProofModal: React.FC<SubmitPaymentProofModalProps> = ({ isOpen, onClose, invoice, onSubmitted }) => {
+  const due = invoice ? balanceDue(invoice) : 0;
+  const [amount, setAmount] = useState('');
+  const [paidOn, setPaidOn] = useState(today());
   const [reference, setReference] = useState('');
-  const [evidenceNote, setEvidenceNote] = useState('');
+  const [proofUrl, setProofUrl] = useState('');
+  const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [done, setDone] = useState(false);
 
-  if (!isOpen || !invoice) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reference.trim()) {
-      setError('Please provide a bank transfer reference number.');
-      return;
+  useEffect(() => {
+    if (isOpen) {
+      setAmount(due ? due.toFixed(2) : '');
+      setPaidOn(today());
+      setReference('');
+      setProofUrl('');
+      setNote('');
+      setError(null);
+      setDone(false);
     }
+  }, [isOpen, due]);
+
+  if (!invoice) return null;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = Number(amount);
+    if (!reference.trim()) return setError('Enter the transfer reference or narration you used.');
+    if (!value || value <= 0) return setError('Enter the amount you sent.');
+    if (value > due + 0.001) return setError(`That’s more than the balance due (${formatMoney(due, invoice.currency)}).`);
+    if (proofUrl && !/^https:\/\//i.test(proofUrl.trim())) return setError('The receipt link should start with https://');
 
     setSubmitting(true);
     setError(null);
     try {
-      await submitPaymentEvidence(invoice.projectId, invoice.id, reference.trim(), evidenceNote.trim());
-      setSuccess(true);
-      setTimeout(() => {
-        setSuccess(false);
-        setReference('');
-        setEvidenceNote('');
-        onSubmitted();
-        onClose();
-      }, 1500);
+      await submitPaymentEvidence(invoice.projectId, invoice.id, {
+        reference: reference.trim(),
+        amount: Math.round(value * 100) / 100,
+        paidOn,
+        proofUrl: proofUrl.trim() || undefined,
+        evidenceNote: note.trim() || undefined,
+      });
+      setDone(true);
+      onSubmitted();
     } catch (err: any) {
-      setError(err.message || 'Failed to submit payment evidence.');
+      setError(err.message || 'Could not send your payment details. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden text-left">
-        <div className="p-5 border-b border-[var(--border)] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] flex items-center justify-center text-[var(--primary)]">
-              <UploadCloud className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-[var(--text)]">Submit Payment Reference</h2>
-              <p className="text-xs text-[var(--muted-text)]">Invoice {invoice.invoiceNumber || invoice.id}</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(o) => !o && onClose()}
+      title="Tell Stephen you’ve paid"
+      description={`${invoice.invoiceNumber || 'Invoice'} · balance ${formatMoney(due, invoice.currency)}`}
+      className="w-[calc(100%-1.5rem)] max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto"
+    >
+      {done ? (
+        <div className="text-center py-6 space-y-3">
+          <CheckCircle2 className="w-12 h-12 text-[#2fb36f] mx-auto" />
+          <h3 className="text-base font-semibold text-[var(--text)]">Thanks, payment details sent</h3>
+          <p className="text-sm text-[var(--muted-text)]">
+            Stephen will check his account and confirm. You’ll get a notification when it’s approved.
+          </p>
+          <Button variant="primary" onClick={onClose}>
+            Done
+          </Button>
         </div>
-
-        {success ? (
-          <div className="p-8 text-center space-y-3">
-            <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
-            <h3 className="text-base font-bold text-[var(--text)]">Payment Memo Submitted!</h3>
-            <p className="text-xs text-[var(--muted-text)]">
-              Our billing desk has been notified and will verify the incoming transfer.
-            </p>
+      ) : (
+        <form onSubmit={submit} className="space-y-3.5 text-left">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-xs font-medium text-[var(--muted-text)]">Amount sent ({invoice.currency})</span>
+              <input type="number" inputMode="decimal" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${inputClass} mt-1`} required />
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-[var(--muted-text)]">Date paid</span>
+              <input type="date" value={paidOn} max={today()} onChange={(e) => setPaidOn(e.target.value)} className={`${inputClass} mt-1`} required />
+            </label>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
-            {error && (
-              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text)] mb-1.5">
-                Bank Transfer Reference / Transaction ID *
-              </label>
-              <input
-                type="text"
-                required
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text)] mb-1.5">
-                Additional Notes / Originating Bank (Optional)
-              </label>
-              <textarea
-                rows={3}
-                value={evidenceNote}
-                onChange={(e) => setEvidenceNote(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] resize-none"
-              />
-            </div>
-
-            <div className="pt-2 flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" disabled={submitting}>
-                {submitting ? 'Submitting...' : 'Submit Evidence'}
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <label className="block">
+            <span className="text-xs font-medium text-[var(--muted-text)]">Transfer reference / narration</span>
+            <input value={reference} maxLength={120} onChange={(e) => setReference(e.target.value)} placeholder={invoice.invoiceNumber || 'e.g. TRX-12345'} className={`${inputClass} mt-1`} required />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-[var(--muted-text)]">Receipt link (optional)</span>
+            <input type="url" value={proofUrl} onChange={(e) => setProofUrl(e.target.value)} placeholder="https://drive.google.com/…" className={`${inputClass} mt-1`} />
+            <span className="text-[11px] text-[var(--muted-text)]">Upload the receipt to Google Drive, Dropbox or OneDrive and paste a shareable link.</span>
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-[var(--muted-text)]">Note (optional)</span>
+            <textarea value={note} maxLength={1000} rows={2} onChange={(e) => setNote(e.target.value)} className={`${inputClass} mt-1 resize-none`} />
+          </label>
+          {error && <p className="text-xs text-[var(--danger-text)]">{error}</p>}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={submitting}>
+              Send to Stephen
+            </Button>
+          </div>
+        </form>
+      )}
+    </Dialog>
   );
 };

@@ -1,4 +1,5 @@
 import {
+  Optional,
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -9,7 +10,9 @@ import { CreateInvoiceDto } from '../dto/create-invoice.dto.js';
 import { IssueInvoiceDto } from '../dto/issue-invoice.dto.js';
 import { RecordPaymentDto } from '../dto/record-payment.dto.js';
 import { SubmitPaymentEvidenceDto } from '../dto/submit-payment-evidence.dto.js';
-import { InvoiceStatus, PaymentMethod, PaymentRecordStatus, Prisma } from '@prisma/client';
+import { ReviewPaymentDto } from '../dto/review-payment.dto.js';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
+import { InvoiceStatus, NotificationType, PaymentMethod, PaymentRecordStatus, Prisma } from '@prisma/client';
 
 export interface InvoicesFilter {
   status?: InvoiceStatus;
@@ -24,7 +27,10 @@ export class InvoicesService {
   private mockPayments: Map<string, any> = new Map();
   private sequenceCounter = 1;
 
-  constructor(private prisma: PrismaService) {
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private notifications?: NotificationsService,
+  ) {
     this.seedMockData();
   }
 
@@ -160,6 +166,18 @@ export class InvoicesService {
    * Owner: Formally issue a draft invoice, allocating atomic sequential serial number
    */
   async issueInvoice(invoiceId: string, issueDto?: IssueInvoiceDto) {
+    const issued: any = await this.issueInvoiceInner(invoiceId, issueDto);
+    if (process.env.DATABASE_URL && issued?.clientId) {
+      await this.notifyClient(issued.clientId, {
+        title: `New invoice ${issued.invoiceNumber}`,
+        message: `${issued.currency} ${Number(issued.totalAmount).toFixed(2)} for ${issued.project?.name || 'your project'}, due ${new Date(issued.dueDate).toDateString()}.`,
+        link: '/invoices',
+      });
+    }
+    return issued;
+  }
+
+  private async issueInvoiceInner(invoiceId: string, issueDto?: IssueInvoiceDto) {
     if (!process.env.DATABASE_URL) {
       const invoice = this.mockInvoices.get(invoiceId);
       if (!invoice) {
@@ -218,6 +236,17 @@ export class InvoicesService {
    * Owner: Record confirmed payment / settlement
    */
   async recordPayment(invoiceId: string, recordedById: string, dto: RecordPaymentDto) {
+    const updated: any = await this.recordPaymentInner(invoiceId, recordedById, dto);
+    if (process.env.DATABASE_URL && updated?.clientId) {
+      const balance = Number(updated.totalAmount) - Number(updated.amountPaid);
+      await this.notifyClient(updated.clientId, updated.status === InvoiceStatus.PAID
+        ? { title: 'Payment received — invoice paid', message: `${updated.invoiceNumber} is now fully paid. Thank you!`, link: '/invoices' }
+        : { title: 'Payment received', message: `Payment recorded for ${updated.invoiceNumber}. Balance due: ${updated.currency} ${balance.toFixed(2)}.`, link: '/invoices' });
+    }
+    return updated;
+  }
+
+  private async recordPaymentInner(invoiceId: string, recordedById: string, dto: RecordPaymentDto) {
     const paymentAmount = new Prisma.Decimal(dto.amount);
 
     if (!process.env.DATABASE_URL) {
@@ -313,32 +342,33 @@ export class InvoicesService {
   }
 
   /**
-   * Client: Submit bank transfer reference / payment memo
+   * Client: report a direct (bank transfer) payment for Stephen to review.
+   * `projectId` comes from the URL the guard authorised; the invoice must belong to it.
    */
-  async submitPaymentEvidence(invoiceId: string, clientId: string, dto: SubmitPaymentEvidenceDto) {
+  async submitPaymentEvidence(invoiceId: string, clientId: string, dto: SubmitPaymentEvidenceDto, projectId?: string) {
+    const payable: InvoiceStatus[] = [InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.OVERDUE];
+
     if (!process.env.DATABASE_URL) {
       const invoice = this.mockInvoices.get(invoiceId);
-      if (!invoice) {
+      if (!invoice || (projectId && invoice.projectId !== projectId)) {
         throw new NotFoundException('Invoice not found.');
       }
-      if (
-        invoice.status !== InvoiceStatus.ISSUED &&
-        invoice.status !== InvoiceStatus.PARTIALLY_PAID &&
-        invoice.status !== InvoiceStatus.OVERDUE
-      ) {
+      if (!payable.includes(invoice.status)) {
         throw new BadRequestException('Cannot submit payment evidence for this invoice status.');
       }
-
       const balanceDue = new Prisma.Decimal(invoice.totalAmount).sub(new Prisma.Decimal(invoice.amountPaid));
+      const amount = this.reportedAmount(dto.amount, balanceDue);
       const pendingPayment = {
-        id: `pay_evidence_${Date.now()}`,
+        id: `pay_evidence_${Date.now()}_${this.sequenceCounter++}`,
         invoiceId,
-        amount: balanceDue.toString(),
+        amount: amount.toFixed(2),
         currency: invoice.currency,
         method: PaymentMethod.BANK_TRANSFER,
         status: PaymentRecordStatus.PENDING,
         reference: dto.reference,
         evidenceNote: dto.evidenceNote || null,
+        proofUrl: dto.proofUrl || null,
+        paidOn: dto.paidOn || null,
         proofStorageKey: null,
         recordedById: clientId,
         confirmedAt: null,
@@ -350,32 +380,190 @@ export class InvoicesService {
 
     const invoice = await this.prisma.invoice.findUnique({
       where: { id: invoiceId },
+      include: { client: { select: { name: true, email: true } } },
     });
-    if (!invoice) {
+    // Same 404 for "missing" and "another project's invoice" so IDs can't be probed.
+    if (!invoice || (projectId && invoice.projectId !== projectId) || invoice.status === InvoiceStatus.DRAFT) {
       throw new NotFoundException('Invoice not found.');
     }
-    if (
-      invoice.status !== InvoiceStatus.ISSUED &&
-      invoice.status !== InvoiceStatus.PARTIALLY_PAID &&
-      invoice.status !== InvoiceStatus.OVERDUE
-    ) {
+    if (!payable.includes(invoice.status)) {
       throw new BadRequestException('Cannot submit payment evidence for this invoice status.');
     }
 
     const balanceDue = invoice.totalAmount.sub(invoice.amountPaid);
+    const amount = this.reportedAmount(dto.amount, balanceDue);
 
-    return this.prisma.paymentRecord.create({
+    const record = await this.prisma.paymentRecord.create({
       data: {
         invoiceId,
-        amount: balanceDue,
+        amount,
         currency: invoice.currency,
         method: PaymentMethod.BANK_TRANSFER,
         status: PaymentRecordStatus.PENDING,
         reference: dto.reference,
         evidenceNote: dto.evidenceNote,
+        proofUrl: dto.proofUrl,
+        paidOn: dto.paidOn ? new Date(dto.paidOn) : null,
         recordedById: clientId,
       },
     });
+
+    await this.notifyOwner({
+      title: `${invoice.client?.name || 'A client'} reported a payment`,
+      message: `${invoice.currency} ${amount.toFixed(2)} for ${invoice.invoiceNumber || 'an invoice'} · ref ${dto.reference}. Review and approve it.`,
+      link: '/admin/invoices',
+    });
+
+    return record;
+  }
+
+  /**
+   * Owner: approve a client-reported payment as full or partial, or reject it.
+   */
+  async reviewPayment(invoiceId: string, paymentId: string, ownerId: string, dto: ReviewPaymentDto) {
+    if (dto.decision === 'PARTIAL' && !dto.amount) {
+      throw new BadRequestException('Enter the amount you received for a partial payment.');
+    }
+
+    if (!process.env.DATABASE_URL) {
+      const invoice = this.mockInvoices.get(invoiceId);
+      const payment = invoice?.payments.find((p: any) => p.id === paymentId);
+      if (!invoice || !payment) throw new NotFoundException('Payment not found.');
+      if (payment.status !== PaymentRecordStatus.PENDING) {
+        throw new BadRequestException('This payment has already been reviewed.');
+      }
+      payment.reviewNote = dto.note || null;
+      payment.reviewedAt = new Date().toISOString();
+      if (dto.decision === 'REJECT') {
+        payment.status = PaymentRecordStatus.REJECTED;
+        return invoice;
+      }
+      const balance = new Prisma.Decimal(invoice.totalAmount).sub(new Prisma.Decimal(invoice.amountPaid));
+      const amount = this.approvedAmount(dto, balance);
+      const newPaid = new Prisma.Decimal(invoice.amountPaid).add(amount);
+      payment.status = PaymentRecordStatus.CONFIRMED;
+      payment.amount = amount.toFixed(2);
+      payment.confirmedAt = new Date().toISOString();
+      invoice.amountPaid = newPaid.toFixed(2);
+      if (newPaid.greaterThanOrEqualTo(new Prisma.Decimal(invoice.totalAmount))) {
+        invoice.status = InvoiceStatus.PAID;
+        invoice.paidAt = new Date().toISOString();
+      } else {
+        invoice.status = InvoiceStatus.PARTIALLY_PAID;
+      }
+      return invoice;
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const payment = await tx.paymentRecord.findUnique({ where: { id: paymentId } });
+      if (!payment || payment.invoiceId !== invoiceId) throw new NotFoundException('Payment not found.');
+      if (payment.status !== PaymentRecordStatus.PENDING) {
+        throw new BadRequestException('This payment has already been reviewed.');
+      }
+      const invoice = await tx.invoice.findUnique({ where: { id: invoiceId } });
+      if (!invoice) throw new NotFoundException('Invoice not found.');
+
+      const reviewedAt = new Date();
+      if (dto.decision === 'REJECT') {
+        await tx.paymentRecord.update({
+          where: { id: paymentId },
+          data: { status: PaymentRecordStatus.REJECTED, reviewNote: dto.note, reviewedAt },
+        });
+        return tx.invoice.findUnique({ where: { id: invoiceId }, include: this.invoiceInclude() });
+      }
+
+      if (invoice.status === InvoiceStatus.CANCELLED || invoice.status === InvoiceStatus.DRAFT) {
+        throw new BadRequestException('Cannot confirm a payment on a draft or cancelled invoice.');
+      }
+      const balance = invoice.totalAmount.sub(invoice.amountPaid);
+      const amount = this.approvedAmount(dto, balance);
+      const newPaid = invoice.amountPaid.add(amount);
+      const isFull = newPaid.greaterThanOrEqualTo(invoice.totalAmount);
+
+      await tx.paymentRecord.update({
+        where: { id: paymentId },
+        data: {
+          status: PaymentRecordStatus.CONFIRMED,
+          amount,
+          confirmedAt: reviewedAt,
+          reviewedAt,
+          reviewNote: dto.note,
+        },
+      });
+
+      return tx.invoice.update({
+        where: { id: invoiceId },
+        data: {
+          amountPaid: newPaid,
+          status: isFull ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID,
+          paidAt: isFull ? reviewedAt : invoice.paidAt,
+        },
+        include: this.invoiceInclude(),
+      });
+    });
+
+    if (updated) {
+      const balance = updated.totalAmount.sub(updated.amountPaid);
+      const label = updated.invoiceNumber || 'your invoice';
+      const copy =
+        dto.decision === 'REJECT'
+          ? { title: 'Payment could not be confirmed', message: `Stephen couldn’t match your payment for ${label}.${dto.note ? ` Note: ${dto.note}` : ''}` }
+          : updated.status === InvoiceStatus.PAID
+            ? { title: 'Payment confirmed — invoice paid', message: `Thank you! ${label} is now fully paid.` }
+            : {
+                title: 'Partial payment confirmed',
+                message: `Payment received for ${label}. Balance due: ${updated.currency} ${balance.toFixed(2)}.`,
+              };
+      await this.notifyClient(updated.clientId, { ...copy, link: '/invoices' });
+    }
+
+    return updated;
+  }
+
+  private reportedAmount(amount: number | undefined, balanceDue: Prisma.Decimal): Prisma.Decimal {
+    if (amount === undefined) return balanceDue;
+    const value = new Prisma.Decimal(amount);
+    if (value.greaterThan(balanceDue)) {
+      throw new BadRequestException(`The amount is more than the balance due (${balanceDue.toFixed(2)}).`);
+    }
+    return value;
+  }
+
+  private approvedAmount(dto: ReviewPaymentDto, balance: Prisma.Decimal): Prisma.Decimal {
+    if (balance.lessThanOrEqualTo(0)) throw new BadRequestException('This invoice is already fully paid.');
+    if (dto.decision === 'FULL') return balance;
+    const amount = new Prisma.Decimal(dto.amount as number);
+    if (amount.greaterThan(balance)) {
+      throw new BadRequestException(`The amount is more than the balance due (${balance.toFixed(2)}).`);
+    }
+    return amount;
+  }
+
+  private invoiceInclude() {
+    return {
+      items: { orderBy: { orderIndex: 'asc' as const } },
+      project: { select: { id: true, name: true } },
+      client: { select: { id: true, name: true, email: true } },
+      payments: { orderBy: { createdAt: 'desc' as const } },
+    };
+  }
+
+  private async notifyClient(clientId: string, n: { title: string; message: string; link: string }) {
+    if (!this.notifications) return;
+    try {
+      await this.notifications.createNotification(clientId, { type: NotificationType.PAYMENT_CONFIRMED, ...n });
+    } catch {
+      /* a notification failure must never undo a payment */
+    }
+  }
+
+  private async notifyOwner(n: { title: string; message: string; link: string }) {
+    if (!this.notifications) return;
+    try {
+      await this.notifications.createNotificationForOwner({ type: NotificationType.PAYMENT_CONFIRMED, ...n });
+    } catch {
+      /* ignore */
+    }
   }
 
   /**

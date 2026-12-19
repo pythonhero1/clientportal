@@ -3,7 +3,8 @@ import { Card } from '../../../components/ui/Card.js';
 import { Badge } from '../../../components/ui/Badge.js';
 import { Button } from '../../../components/ui/Button.js';
 import { useInvoices } from '../hooks/useInvoices.js';
-import { downloadInvoicePdf } from '../../../services/invoices-api.js';
+import { downloadInvoicePdf, formatMoney } from '../../../services/invoices-api.js';
+import { invoiceStatus } from '../utils/status';
 import type { InvoiceRecord } from '../../../services/invoices-api.js';
 import { InvoiceDetailModal } from '../components/InvoiceDetailModal.js';
 import { PaymentInstructionsModal } from '../components/PaymentInstructionsModal.js';
@@ -26,17 +27,10 @@ export const InvoicesPage: React.FC = () => {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
   const [proofModalOpen, setProofModalOpen] = useState(false);
-  const [selectedInvoiceNumber, setSelectedInvoiceNumber] = useState<string | null>(null);
 
-  const formatMoney = (amount: string | number, currency: string = 'USD') => {
-    const symbol = currency === 'NGN' ? '₦' : '$';
-    const num = typeof amount === 'number' ? amount : parseFloat(amount.toString());
-    return `${symbol}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
 
   const handleOpenDetail = (inv: InvoiceRecord) => {
     setActiveInvoice(inv);
-    setSelectedInvoiceNumber(inv.invoiceNumber);
     setDetailModalOpen(true);
   };
 
@@ -133,7 +127,6 @@ export const InvoicesPage: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {invoices.map((inv) => {
-            const isPaid = inv.status === 'PAID';
             const balanceDue = (Number(inv.totalAmount) - Number(inv.amountPaid)).toFixed(2);
 
             return (
@@ -152,11 +145,8 @@ export const InvoicesPage: React.FC = () => {
                         <span className="font-bold text-base text-[var(--text)]">
                           {inv.invoiceNumber || 'Draft'}
                         </span>
-                        <Badge
-                          variant={isPaid ? 'success' : inv.status === 'PARTIALLY_PAID' ? 'accent' : 'neutral'}
-                          size="sm"
-                        >
-                          {inv.status}
+                        <Badge variant={invoiceStatus(inv).variant} size="sm">
+                          {invoiceStatus(inv).label}
                         </Badge>
                       </div>
                       <p className="text-xs text-[var(--muted-text)] mt-0.5">
@@ -232,7 +222,11 @@ export const InvoicesPage: React.FC = () => {
       <PaymentInstructionsModal
         isOpen={bankModalOpen}
         onClose={() => setBankModalOpen(false)}
-        invoiceNumber={selectedInvoiceNumber}
+        invoice={activeInvoice}
+        onReportPayment={() => {
+          setBankModalOpen(false);
+          setProofModalOpen(true);
+        }}
       />
 
       <SubmitPaymentProofModal

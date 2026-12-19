@@ -20,8 +20,7 @@ import {
   LifeBuoy,
   LogOut,
   CalendarClock,
-  ArrowRight,
-} from 'lucide-react';
+  ArrowRight, Landmark } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../utils/cn';
 import { useNotifications } from '../../features/notifications/hooks/useNotifications';
@@ -132,6 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Business',
       items: [
         { to: '/admin/invoices', label: 'Invoices', icon: CreditCard },
+        { to: '/admin/settings/payments', label: 'Payment details', icon: Landmark },
         { to: '/admin/support', label: 'Support queue', icon: LifeBuoy },
         { to: '/admin/notifications', label: 'Notifications', icon: Bell, badge: unread },
       ],

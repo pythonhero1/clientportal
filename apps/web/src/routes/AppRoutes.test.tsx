@@ -149,7 +149,7 @@ describe('AppRoutes Integration Suite (All 18 Screens & Owner Views)', () => {
 
     it('renders /admin/invoices (Billing & Invoices)', () => {
       renderWithRouter('/admin/invoices');
-      expect(screen.getAllByText('Billing & Invoice Issuance')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Billing & Invoices')[0]).toBeInTheDocument();
     });
 
     it('renders /admin/support (Support Queue)', () => {

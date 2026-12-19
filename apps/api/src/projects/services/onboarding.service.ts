@@ -7,7 +7,8 @@ import { CredentialStatusDto } from '../dto/credential-status.dto.js';
 export class OnboardingService {
   constructor(private prisma: PrismaService) {}
 
-  async initializeSteps(projectId: string) {
+  /** Pass the caller's transaction client so the steps see a project created in the same transaction. */
+  async initializeSteps(projectId: string, db: Pick<PrismaService, 'onboardingStep'> = this.prisma) {
     if (!process.env.DATABASE_URL) return;
 
     const stepKeys = [
@@ -20,7 +21,7 @@ export class OnboardingService {
     ];
 
     for (const key of stepKeys) {
-      await this.prisma.onboardingStep.upsert({
+      await db.onboardingStep.upsert({
         where: {
           projectId_stepKey: {
             projectId,
