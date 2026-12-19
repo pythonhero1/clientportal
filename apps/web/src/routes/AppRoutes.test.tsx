@@ -62,7 +62,7 @@ describe('AppRoutes Integration Suite (All 18 Screens & Owner Views)', () => {
   describe('Client Portal Routes (Screens 06-18)', () => {
     it('renders /overview (Screen 07 Overview)', () => {
       renderWithRouter('/overview');
-      expect(screen.getByText(/Welcome back/i)).toBeInTheDocument();
+      expect(screen.getByText('Project timeline')).toBeInTheDocument();
     });
 
     it('renders /onboarding (Screen 06 Onboarding)', () => {
@@ -97,7 +97,7 @@ describe('AppRoutes Integration Suite (All 18 Screens & Owner Views)', () => {
 
     it('renders /messages (Screen 13 Messages & Support)', () => {
       renderWithRouter('/messages');
-      expect(screen.getAllByText('Messages & Communication')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Talk to Stephen')[0]).toBeInTheDocument();
     });
 
     it('renders /meetings (Screen 14 Meetings & Calendar)', () => {
@@ -122,7 +122,7 @@ describe('AppRoutes Integration Suite (All 18 Screens & Owner Views)', () => {
 
     it('renders /no-project (Screen 18 No Active Project)', () => {
       renderWithRouter('/no-project');
-      expect(screen.getAllByText('No Active Project Assigned')[0]).toBeInTheDocument();
+      expect(screen.getAllByText(/get your project started/i)[0]).toBeInTheDocument();
     });
   });
 

@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthenticatedUser } from '../../auth/decorators/current-user.decorator.js';
 import { CreateConversationDto } from '../dto/create-conversation.dto.js';
 import { ConversationType, ConversationMemberRole } from '@prisma/client';
+import { getAdminEmail } from '../../auth/portal-identity.js';
 
 @Injectable()
 export class ConversationsService {
@@ -80,6 +81,77 @@ export class ConversationsService {
       },
       orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }],
     });
+  }
+
+  /**
+   * The private conversation between a client and the admin, created on first use.
+   * Every approved client gets one, so a client can always message the admin and the admin can
+   * always message any client.
+   */
+  async findOrCreateDirectWithAdmin(clientId: string) {
+    const include = {
+      project: { select: { id: true, name: true } },
+      memberships: {
+        where: { leftAt: null },
+        include: { user: { select: { id: true, name: true, email: true, role: true } } },
+      },
+      messages: {
+        take: 1,
+        orderBy: { createdAt: 'desc' as const },
+        include: { sender: { select: { id: true, name: true, role: true } } },
+      },
+    };
+
+    const admin = await this.prisma.user.findUnique({ where: { email: getAdminEmail() } });
+    if (!admin) {
+      throw new NotFoundException('The admin account has not been set up yet.');
+    }
+    if (admin.id === clientId) {
+      throw new BadRequestException('Choose a client to message.');
+    }
+
+    const client = await this.prisma.user.findUnique({ where: { id: clientId } });
+    if (!client) {
+      throw new NotFoundException('Client not found.');
+    }
+
+    const existing = await this.prisma.conversation.findFirst({
+      where: {
+        type: ConversationType.DIRECT,
+        projectId: null,
+        AND: [
+          { memberships: { some: { userId: clientId, leftAt: null } } },
+          { memberships: { some: { userId: admin.id, leftAt: null } } },
+        ],
+      },
+      include,
+      orderBy: { createdAt: 'asc' },
+    });
+    if (existing) return existing;
+
+    return this.prisma.conversation.create({
+      data: {
+        type: ConversationType.DIRECT,
+        createdById: admin.id,
+        memberships: {
+          create: [
+            { userId: admin.id, role: ConversationMemberRole.Owner },
+            { userId: clientId, role: ConversationMemberRole.Member },
+          ],
+        },
+      },
+      include,
+    });
+  }
+
+  /** Ids of a conversation's active members, used to deliver live updates. */
+  async getActiveMemberIds(conversationId: string): Promise<string[]> {
+    if (!process.env.DATABASE_URL) return [];
+    const members = await this.prisma.conversationMembership.findMany({
+      where: { conversationId, leftAt: null },
+      select: { userId: true },
+    });
+    return members.map((m) => m.userId);
   }
 
   async getConversationById(id: string, user: AuthenticatedUser) {

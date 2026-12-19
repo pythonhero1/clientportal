@@ -72,6 +72,23 @@ export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
   }
 
+  /**
+   * Delivers a saved message live: to sockets viewing the conversation, and to each member's
+   * personal room so their conversation list updates even when the thread is not open.
+   * Clients de-duplicate by message id. Used for both socket and HTTP sends.
+   */
+  async broadcastMessage(message: { id: string; conversationId: string }) {
+    if (!this.server) return;
+    const memberIds = await this.conversationsService
+      .getActiveMemberIds(message.conversationId)
+      .catch(() => [] as string[]);
+    const rooms = [
+      `conversation:${message.conversationId}`,
+      ...memberIds.map((id) => `user:${id}`),
+    ];
+    this.server.to(rooms).emit('message_created', message);
+  }
+
   handleDisconnect(client: Socket) {
     // Rooms are automatically cleaned up by Socket.io
   }
@@ -139,10 +156,8 @@ export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect
       user,
     );
 
-    // 2. Broadcast to all active subscribers in this conversation room
-    this.server
-      .to(`conversation:${data.conversationId}`)
-      .emit('message_created', message);
+    // 2. Deliver live to everyone in the conversation
+    await this.broadcastMessage(message);
 
     // 3. Acknowledge directly to sender
     return { status: 'OK', message };

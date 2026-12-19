@@ -27,6 +27,7 @@ vi.mock('../../../services/messages-socket', () => ({
       return () => {};
     }),
     disconnect: vi.fn(),
+    isConnected: vi.fn(() => true),
   },
 }));
 
@@ -104,17 +105,18 @@ describe('OwnerMessagesPage', () => {
     );
   };
 
-  it('renders Admin Suite badge and messaging title', async () => {
+  it('renders the admin messaging header and conversations', async () => {
     renderComponent();
 
-    expect(screen.getByText('Messages & Channel Management')).toBeInTheDocument();
-    expect(screen.getByText('Admin Suite')).toBeInTheDocument();
+    expect(screen.getByText('Client conversations')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /New message/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText('Kickoff review channel created.').length).toBeGreaterThanOrEqual(1));
   });
 
   it('opens Create Group Channel modal when clicking New Group', async () => {
     renderComponent();
 
-    const newGroupBtn = screen.getByRole('button', { name: /New Group/i });
+    const newGroupBtn = screen.getByRole('button', { name: /New group/i });
     expect(newGroupBtn).toBeInTheDocument();
 
     fireEvent.click(newGroupBtn);

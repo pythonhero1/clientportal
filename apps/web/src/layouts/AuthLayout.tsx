@@ -1,4 +1,5 @@
 import React from 'react';
+import { Sun, Moon, ShieldCheck, MessageSquare, FolderGit2, Receipt, Lock, Users, Gauge } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import '../styles/tokens.css';
 
@@ -7,208 +8,126 @@ interface AuthLayoutProps {
   tag?: string;
   title?: string;
   subtitle?: string;
+  /** The admin sign-in gets its own panel copy. */
+  variant?: 'client' | 'admin';
 }
 
-export const AuthLayout: React.FC<AuthLayoutProps> = ({
-  children,
-  tag,
-  title,
-  subtitle,
-}) => {
+const CLIENT_POINTS = [
+  { icon: FolderGit2, title: 'Follow every milestone', text: 'See progress from kickoff to launch.' },
+  { icon: MessageSquare, title: 'Talk in real time', text: 'Message Stephen directly, no email chains.' },
+  { icon: Receipt, title: 'Files and invoices in one place', text: 'Review deliverables and pay securely.' },
+];
+
+const ADMIN_POINTS = [
+  { icon: Users, title: 'Approve every sign-up', text: 'Nobody gets in without your say-so.' },
+  { icon: Gauge, title: 'Run delivery', text: 'Projects, files, invoices and meetings.' },
+  { icon: Lock, title: 'Single verified admin', text: 'Access is tied to one verified account.' },
+];
+
+export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, tag, title, subtitle, variant = 'client' }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const isAdmin = variant === 'admin';
+  const points = isAdmin ? ADMIN_POINTS : CLIENT_POINTS;
 
   return (
-    <div style={containerStyle}>
-      <header style={headerStyle}>
-        <div style={brandStyle}>
-          <img
-            src="/logo.png"
-            alt="Oderinde Stephen Logo"
-            style={logoImageStyle}
-          />
-          <div style={brandInfoStyle}>
-            <span style={brandNameStyle}>ODERINDE STEPHEN</span>
-            <span style={brandSubtitleStyle}>CLIENT PORTAL</span>
+    <div className="min-h-screen flex bg-[var(--canvas)] text-[var(--text)]">
+      {/* Brand panel (large screens) */}
+      <aside className="portal-sidebar hidden lg:flex relative w-[44%] max-w-[640px] flex-col justify-between p-12 text-white overflow-hidden">
+        <div className="auth-orb auth-orb-a" aria-hidden="true" />
+        <div className="auth-orb auth-orb-b" aria-hidden="true" />
+
+        <div className="relative flex items-center gap-3">
+          <img src="/logo.png" alt="Oderinde Stephen logo" className="w-11 h-11 rounded-xl object-cover ring-1 ring-white/10" />
+          <div className="flex flex-col">
+            <span className="font-[family-name:var(--font-display)] font-semibold text-sm tracking-[0.08em]">ODERINDE STEPHEN</span>
+            <span className="text-[0.625rem] font-semibold tracking-[0.16em] uppercase text-[#61e3ba]">
+              {isAdmin ? 'Admin console' : 'Client portal'}
+            </span>
           </div>
         </div>
 
-        <div style={headerRightStyle}>
-          <div className="auth-secure-badge" style={securityBadgeStyle}>
-            SECURE CLIENT ACCESS
-          </div>
-          <button
-            onClick={toggleTheme}
-            style={themeToggleStyle}
-            aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
-          >
-            {resolvedTheme === 'dark' ? 'LIGHT' : 'DARK'}
-          </button>
+        <div className="relative">
+          <h2 className="text-[2.5rem] leading-[1.05] font-semibold tracking-tight">
+            {isAdmin ? (
+              <>
+                Your studio,
+                <br />
+                <span className="auth-gradient-text">under control.</span>
+              </>
+            ) : (
+              <>
+                Your project,
+                <br />
+                <span className="auth-gradient-text">always in view.</span>
+              </>
+            )}
+          </h2>
+          <ul className="mt-10 space-y-5">
+            {points.map(({ icon: Icon, title: heading, text }) => (
+              <li key={heading} className="flex gap-4">
+                <span className="w-10 h-10 rounded-xl bg-white/[0.07] ring-1 ring-white/10 flex items-center justify-center shrink-0">
+                  <Icon className="w-[18px] h-[18px] text-[#8fb0ff]" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">{heading}</span>
+                  <span className="block text-sm text-[#a3b0c6]">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </header>
 
-      <main style={mainContentStyle}>
-        <div style={cardStyle}>
-          {tag && <div style={tagStyle}>{tag}</div>}
-          {title && <h1 style={titleStyle}>{title}</h1>}
-          {subtitle && <p style={subtitleStyle}>{subtitle}</p>}
-          <div style={contentAreaStyle}>{children}</div>
-        </div>
-      </main>
-
-      <footer style={footerStyle}>
-        <p style={footerTextStyle}>
-          &copy; 2026 Oderinde Stephen. All rights reserved.
+        <p className="relative flex items-center gap-2 text-xs text-[#7d8aa3]">
+          <ShieldCheck className="w-4 h-4 text-[#61e3ba]" />
+          Encrypted connection · Accounts approved by Stephen
         </p>
-      </footer>
+      </aside>
+
+      {/* Form column */}
+      <div className="relative flex-1 flex flex-col min-w-0">
+        <div className="portal-aurora pointer-events-none absolute inset-x-0 top-0 h-96" aria-hidden="true" />
+
+        <header className="relative flex items-center justify-between px-6 md:px-10 py-6">
+          <div className="flex items-center gap-3 lg:invisible">
+            <img src="/logo.png" alt="Oderinde Stephen logo" className="w-9 h-9 rounded-lg object-cover" />
+            <div className="flex flex-col leading-tight">
+              <span className="font-[family-name:var(--font-display)] font-semibold text-[0.8125rem] tracking-[0.06em]">ODERINDE STEPHEN</span>
+              <span className="text-[0.625rem] font-semibold tracking-[0.14em] uppercase text-[var(--primary-link)]">
+                {isAdmin ? 'Admin console' : 'Client portal'}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="auth-secure-badge inline-flex items-center gap-1.5 rounded-full border border-[var(--badge-border)] bg-[var(--badge-bg)] text-[var(--badge-text)] px-3 py-1.5 text-[0.6875rem] font-semibold">
+              <Lock className="w-3 h-3" /> Secure access
+            </span>
+            <button
+              onClick={toggleTheme}
+              className="w-9 h-9 flex items-center justify-center rounded-full text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] transition-colors"
+              aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} mode`}
+            >
+              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </header>
+
+        <main className="relative flex-1 flex items-center justify-center px-5 py-8">
+          <div className="w-full max-w-[26rem] portal-page-in text-left">
+            {tag && (
+              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[var(--primary-link)] mb-2">{tag}</p>
+            )}
+            {title && <h1 className="text-[1.875rem] font-semibold leading-[1.15] tracking-tight text-[var(--text)] mb-2">{title}</h1>}
+            {subtitle && <p className="text-sm text-[var(--muted-text)] leading-relaxed mb-7">{subtitle}</p>}
+            <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--float-shadow)]">
+              {children}
+            </div>
+          </div>
+        </main>
+
+        <footer className="relative text-center px-6 py-6 text-xs text-[var(--muted-text)]">
+          &copy; {new Date().getFullYear()} Oderinde Stephen. All rights reserved.
+        </footer>
+      </div>
     </div>
   );
-};
-
-const containerStyle: React.CSSProperties = {
-  minHeight: '100vh',
-  display: 'flex',
-  flexDirection: 'column',
-  backgroundColor: 'var(--canvas)',
-  color: 'var(--text)',
-  transition: 'background-color 0.2s ease, color 0.2s ease',
-};
-
-const headerStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '1.5rem 2.5rem',
-  border: 'none',
-};
-
-const brandStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.85rem',
-};
-
-const logoImageStyle: React.CSSProperties = {
-  width: '38px',
-  height: '38px',
-  borderRadius: '8px',
-  objectFit: 'cover',
-  display: 'block',
-};
-
-const brandInfoStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  lineHeight: 1.2,
-};
-
-const brandNameStyle: React.CSSProperties = {
-  fontWeight: 700,
-  fontSize: '0.875rem',
-  letterSpacing: '0.06em',
-  color: 'var(--text)',
-  textTransform: 'uppercase',
-};
-
-const brandSubtitleStyle: React.CSSProperties = {
-  fontWeight: 600,
-  fontSize: '0.6875rem',
-  letterSpacing: '0.08em',
-  color: 'var(--accent-cyan)',
-  textTransform: 'uppercase',
-  marginTop: '2px',
-};
-
-const headerRightStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '1rem',
-};
-
-const securityBadgeStyle: React.CSSProperties = {
-  border: '1px solid var(--badge-border)',
-  backgroundColor: 'var(--badge-bg)',
-  color: 'var(--badge-text)',
-  fontSize: '0.6875rem',
-  fontWeight: 600,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-  padding: '0.4rem 0.9rem',
-  borderRadius: '9999px',
-  whiteSpace: 'nowrap',
-};
-
-const themeToggleStyle: React.CSSProperties = {
-  background: 'transparent',
-  color: 'var(--muted-text)',
-  border: 'none',
-  padding: '0.4rem 0.6rem',
-  cursor: 'pointer',
-  fontSize: '0.75rem',
-  fontWeight: 600,
-  letterSpacing: '0.06em',
-  borderRadius: '6px',
-  transition: 'color 0.15s ease',
-};
-
-const mainContentStyle: React.CSSProperties = {
-  flex: 1,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '2rem 1.5rem',
-};
-
-const cardStyle: React.CSSProperties = {
-  width: '100%',
-  maxWidth: '28rem',
-  backgroundColor: 'var(--surface)',
-  borderRadius: 'var(--radius-card)',
-  padding: '2.5rem 2.25rem',
-  boxShadow: 'var(--float-shadow)',
-  border: '1px solid var(--border)',
-  textAlign: 'left',
-};
-
-const tagStyle: React.CSSProperties = {
-  color: 'var(--primary-link)',
-  fontSize: '0.6875rem',
-  fontWeight: 700,
-  letterSpacing: '0.09em',
-  textTransform: 'uppercase',
-  marginBottom: '0.6rem',
-  textAlign: 'left',
-};
-
-const titleStyle: React.CSSProperties = {
-  fontSize: '1.75rem',
-  fontWeight: 700,
-  lineHeight: 1.15,
-  margin: '0 0 0.5rem 0',
-  color: 'var(--text)',
-  textAlign: 'left',
-  letterSpacing: '-0.02em',
-};
-
-const subtitleStyle: React.CSSProperties = {
-  fontSize: '0.875rem',
-  color: 'var(--muted-text)',
-  margin: '0 0 1.75rem 0',
-  textAlign: 'left',
-  lineHeight: 1.5,
-};
-
-const contentAreaStyle: React.CSSProperties = {
-  textAlign: 'left',
-};
-
-const footerStyle: React.CSSProperties = {
-  textAlign: 'center',
-  padding: '1.5rem',
-  border: 'none',
-};
-
-const footerTextStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: '0.75rem',
-  color: 'var(--muted-text)',
 };

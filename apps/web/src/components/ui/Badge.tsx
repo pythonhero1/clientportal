@@ -25,7 +25,7 @@ export const Badge: React.FC<BadgeProps> = ({
     neutral:
       'bg-[var(--surface-raised)] text-[var(--muted-text)] border border-[var(--border)]',
     accent:
-      'bg-[rgba(56,189,248,0.1)] text-[var(--accent-cyan)] border border-[rgba(56,189,248,0.3)]',
+      'bg-[var(--primary-soft)] text-[var(--primary-link)] border border-[var(--primary)]/25',
     fixture:
       'bg-[var(--fixture-bg)] text-[var(--fixture-text)] border border-[var(--fixture-border)] font-bold tracking-wider',
   };
@@ -38,7 +38,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center font-medium rounded-full uppercase tracking-wider select-none shrink-0',
+        'inline-flex items-center font-semibold rounded-full uppercase tracking-[0.08em] select-none shrink-0',
         variantClasses[variant],
         sizeClasses[size],
         className
@@ -53,7 +53,7 @@ export const Badge: React.FC<BadgeProps> = ({
             variant === 'warning' && 'bg-[var(--warning-text)]',
             variant === 'danger' && 'bg-[var(--danger-text)]',
             variant === 'neutral' && 'bg-[var(--muted-text)]',
-            variant === 'accent' && 'bg-[var(--accent-cyan)]',
+            variant === 'accent' && 'bg-[var(--primary-link)]',
             variant === 'fixture' && 'bg-[var(--fixture-text)]'
           )}
           aria-hidden="true"

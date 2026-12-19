@@ -1,5 +1,5 @@
-import { getAuthHeaders, getActivePersona } from './projects-api';
-import { API_BASE_URL } from './api-client';
+import { getAuthHeaders } from './projects-api';
+import { apiUrl } from './api-client';
 
 export interface MessageAttachmentDto {
   id: string;
@@ -22,20 +22,22 @@ export interface MessageDto {
   sender: {
     id: string;
     name: string | null;
-    email: string;
+    email?: string;
     role: string;
   };
   content: string;
   idempotencyKey: string | null;
   attachments?: MessageAttachmentDto[];
   createdAt: string;
+  /** Client-side only: the message is still being sent. */
+  pending?: boolean;
 }
 
 export interface ConversationMembershipDto {
   id: string;
   conversationId: string;
   userId: string;
-  role: 'OWNER' | 'MEMBER';
+  role: 'Owner' | 'Member' | 'OWNER' | 'MEMBER';
   joinedAt: string;
   leftAt: string | null;
   user: {
@@ -61,174 +63,116 @@ export interface ConversationDto {
   messages?: MessageDto[];
 }
 
-const API_BASE = `${API_BASE_URL}/api`;
+export interface ClientSummaryDto {
+  id: string;
+  name: string | null;
+  email: string;
+  status: string;
+  companyName: string | null;
+}
+
+/** Reads the API's error message when there is one. */
+async function failure(res: Response, fallback: string): Promise<never> {
+  let message = fallback;
+  try {
+    const body = await res.json();
+    if (typeof body?.message === 'string') message = body.message;
+  } catch {
+    // keep the fallback
+  }
+  throw new Error(message);
+}
+
+async function request<T>(path: string, init: RequestInit, fallback: string): Promise<T> {
+  const res = await fetch(apiUrl(path), {
+    ...init,
+    headers: { ...getAuthHeaders(), ...(init.headers || {}) },
+  });
+  if (!res.ok) return failure(res, fallback);
+  return (await res.json()) as T;
+}
 
 export const messagesApi = {
-  async listConversations(): Promise<ConversationDto[]> {
-    try {
-      const res = await fetch(`${API_BASE}/conversations`, {
-        headers: getAuthHeaders(),
-      });
-      const ct = res.headers.get('content-type') || '';
-      if (!res.ok || ct.includes('text/html')) throw new Error('Failed to fetch conversations');
-      return await res.json();    } catch {
-      return [];
-    }
+  listConversations(): Promise<ConversationDto[]> {
+    return request('/api/conversations', {}, 'Could not load your conversations.');
   },
 
-  async getConversation(id: string): Promise<ConversationDto> {
-    const res = await fetch(`${API_BASE}/conversations/${id}`, {
-      headers: getAuthHeaders(),
-    });
-    if (!res.ok) throw new Error('Conversation not found');
-    return await res.json();
+  getConversation(id: string): Promise<ConversationDto> {
+    return request(`/api/conversations/${id}`, {}, 'Conversation not found.');
   },
 
-  async getMessages(
-    conversationId: string,
-    cursor?: string,
-    limit: number = 50,
-  ): Promise<MessageDto[]> {
-    try {
-      const url = new URL(
-        `${window.location.origin}${API_BASE}/conversations/${conversationId}/messages`,
-      );
-      if (cursor) url.searchParams.set('cursor', cursor);
-      if (limit) url.searchParams.set('limit', limit.toString());
-
-      const res = await fetch(url.toString(), {
-        headers: getAuthHeaders(),
-      });
-      if (!res.ok) throw new Error('Failed to fetch messages');
-      return await res.json();
-    } catch {
-      const persona = getActivePersona();
-      return [
-        {
-          id: 'msg_1',
-          conversationId,
-          senderId: 'owner_1',
-          sender: {
-            id: 'owner_1',
-            name: 'Stephen Oderinde',
-            email: 'stephen@example.com',
-            role: 'Owner',
-          },
-          content: 'Welcome to the client portal! I have uploaded the updated v2.1 wireframes to the Files section for your review.',
-          idempotencyKey: 'mock-1',
-          createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-        },
-        {
-          id: 'msg_2',
-          conversationId,
-          senderId: persona.id,
-          sender: {
-            id: persona.id,
-            name: persona.name,
-            email: persona.email,
-            role: persona.role,
-          },
-          content: 'Thanks Stephen! Reviewing the desktop and tablet compositions now.',
-          idempotencyKey: 'mock-2',
-          createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-        },
-      ];
-    }
+  /** Client: the private conversation with the admin (created on first use). */
+  openAdminConversation(): Promise<ConversationDto> {
+    return request('/api/conversations/admin', { method: 'POST' }, 'Could not open the conversation.');
   },
 
-  async sendMessage(
+  /** Admin: the private conversation with a client (created on first use). */
+  openDirectConversation(userId: string): Promise<ConversationDto> {
+    return request(
+      `/api/admin/conversations/direct/${encodeURIComponent(userId)}`,
+      { method: 'POST' },
+      'Could not open the conversation.',
+    );
+  },
+
+  /** Admin: approved and pending clients, for starting a conversation. */
+  listClients(): Promise<ClientSummaryDto[]> {
+    return request('/api/admin/users/clients', {}, 'Could not load clients.');
+  },
+
+  getMessages(conversationId: string, cursor?: string, limit = 50): Promise<MessageDto[]> {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (cursor) params.set('cursor', cursor);
+    return request(
+      `/api/conversations/${conversationId}/messages?${params}`,
+      {},
+      'Could not load messages.',
+    );
+  },
+
+  sendMessage(
     conversationId: string,
     content: string,
     idempotencyKey: string,
     fileVersionIds?: string[],
   ): Promise<MessageDto> {
-    try {
-      const res = await fetch(
-        `${API_BASE}/conversations/${conversationId}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            ...getAuthHeaders(),
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            content,
-            idempotencyKey,
-            fileVersionIds,
-          }),
-        },
-      );
-      if (!res.ok) throw new Error('Failed to send message');
-      return await res.json();
-    } catch {
-      const persona = getActivePersona();
-      return {
-        id: `msg_mock_${Date.now()}`,
-        conversationId,
-        senderId: persona.id,
-        sender: {
-          id: persona.id,
-          name: persona.name,
-          email: persona.email,
-          role: persona.role,
-        },
-        content,
-        idempotencyKey,
-        createdAt: new Date().toISOString(),
-      };
-    }
-  },
-
-  async syncReconnect(
-    conversationId: string,
-    since: string,
-  ): Promise<MessageDto[]> {
-    const url = new URL(
-      `${window.location.origin}${API_BASE}/conversations/${conversationId}/sync`,
+    return request(
+      `/api/conversations/${conversationId}/messages`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ content, idempotencyKey, fileVersionIds }),
+      },
+      'Your message was not sent.',
     );
-    url.searchParams.set('since', since);
-    const res = await fetch(url.toString(), {
-      headers: getAuthHeaders(),
-    });
-    if (!res.ok) throw new Error('Failed to sync reconnect');
-    return await res.json();
   },
 
-  async createConversation(data: {
+  syncReconnect(conversationId: string, since: string): Promise<MessageDto[]> {
+    const params = new URLSearchParams({ since });
+    return request(
+      `/api/conversations/${conversationId}/sync?${params}`,
+      {},
+      'Could not catch up on messages.',
+    );
+  },
+
+  createConversation(data: {
     type: 'PROJECT' | 'DIRECT' | 'GENERAL' | 'GROUP';
     title?: string;
     projectId?: string;
     participantUserIds: string[];
   }): Promise<ConversationDto> {
-    const res = await fetch(`${API_BASE}/admin/conversations`, {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders(),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to create conversation');
-    return await res.json();
+    return request(
+      '/api/admin/conversations',
+      { method: 'POST', body: JSON.stringify(data) },
+      'Could not create the conversation.',
+    );
   },
 
-  async manageMember(
-    conversationId: string,
-    action: 'ADD' | 'REMOVE',
-    userId: string,
-  ): Promise<any> {
-    const res = await fetch(
-      `${API_BASE}/admin/conversations/${conversationId}/members`,
-      {
-        method: 'PATCH',
-        headers: {
-          ...getAuthHeaders(),
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ action, userId }),
-      },
+  manageMember(conversationId: string, action: 'ADD' | 'REMOVE', userId: string): Promise<any> {
+    return request(
+      `/api/admin/conversations/${conversationId}/members`,
+      { method: 'PATCH', body: JSON.stringify({ action, userId }) },
+      'Could not update the members.',
     );
-    if (!res.ok) throw new Error('Failed to update membership');
-    return await res.json();
   },
 };

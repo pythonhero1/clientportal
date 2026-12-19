@@ -1,177 +1,254 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
-import { Badge } from '../../../components/ui/Badge';
-import { Users, FolderKanban, FileCheck2, CreditCard, Shield, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
+import { StatCard } from '../../../components/ui/StatCard';
+import { Avatar } from '../../../components/ui/Avatar';
+import {
+  Users,
+  FolderKanban,
+  FileCheck2,
+  CreditCard,
+  ArrowRight,
+  UserPlus,
+  FolderPlus,
+  ReceiptText,
+  MessageSquarePlus,
+  ShieldCheck,
+  CheckCircle2,
+} from 'lucide-react';
 import { API_BASE_URL } from '../../../services/api-client';
 import { getFreshAuthHeaders } from '../../../services/projects-api';
+import { messagesApi, type ConversationDto } from '../../../services/messages-api';
+import { useCurrentUser } from '../../../services/session';
+import { conversationTitle, counterpart, shortTime } from '../../messages/utils/conversation';
+
+interface PendingUser {
+  id: string;
+  name: string | null;
+  email: string;
+  date?: string;
+}
+
+const ACTIONS = [
+  { to: '/admin/clients', label: 'Approve or invite clients', icon: UserPlus },
+  { to: '/admin/projects', label: 'Create a project', icon: FolderPlus },
+  { to: '/admin/invoices', label: 'Issue an invoice', icon: ReceiptText },
+  { to: '/admin/messages', label: 'Message a client', icon: MessageSquarePlus },
+];
 
 export const OwnerDashboardPage: React.FC = () => {
-  const [pendingCount, setPendingCount] = useState<number>(0);
-  const [projectsCount, setProjectsCount] = useState<number>(0);
-  const [filesCount, setFilesCount] = useState<number>(0);
-  const [billedTotal, setBilledTotal] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(true);
+  const me = useCurrentUser();
+  const [pending, setPending] = useState<PendingUser[]>([]);
+  const [projectsCount, setProjectsCount] = useState(0);
+  const [filesCount, setFilesCount] = useState(0);
+  const [invoiceStats, setInvoiceStats] = useState({ total: 0, open: 0 });
+  const [conversations, setConversations] = useState<ConversationDto[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadMetrics() {
+    async function load() {
       try {
         const headers = await getFreshAuthHeaders();
-        const [usersRes, projsRes, filesRes, invRes] = await Promise.allSettled([
-          fetch(`${API_BASE_URL}/api/admin/users/pending`, { headers }),
-          fetch(`${API_BASE_URL}/api/admin/projects`, { headers }),
-          fetch(`${API_BASE_URL}/api/admin/files/lifecycle`, { headers }),
-          fetch(`${API_BASE_URL}/api/admin/invoices`, { headers }),
+        const get = (path: string) => fetch(`${API_BASE_URL}${path}`, { headers }).then((r) => (r.ok ? r.json() : null));
+        const [users, projects, files, invoices, convs] = await Promise.allSettled([
+          get('/api/admin/users/pending'),
+          get('/api/admin/projects'),
+          get('/api/admin/files/lifecycle'),
+          get('/api/admin/invoices'),
+          messagesApi.listConversations(),
         ]);
+        const list = (r: PromiseSettledResult<any>) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
 
-        if (usersRes.status === 'fulfilled' && usersRes.value.ok) {
-          const users = await usersRes.value.json();
-          setPendingCount(Array.isArray(users) ? users.length : 0);
-        }
-
-        if (projsRes.status === 'fulfilled' && projsRes.value.ok) {
-          const projs = await projsRes.value.json();
-          setProjectsCount(Array.isArray(projs) ? projs.length : 0);
-        }
-
-        if (filesRes.status === 'fulfilled' && filesRes.value.ok) {
-          const files = await filesRes.value.json();
-          setFilesCount(Array.isArray(files) ? files.length : 0);
-        }
-
-        if (invRes.status === 'fulfilled' && invRes.value.ok) {
-          const invoices = await invRes.value.json();
-          if (Array.isArray(invoices)) {
-            const sum = invoices.reduce((acc: number, inv: any) => {
-              const amount = parseFloat(inv.totalAmount || inv.amountPaid || '0');
-              return acc + (isNaN(amount) ? 0 : amount);
-            }, 0);
-            setBilledTotal(sum);
-          }
-        }
-      } catch {
-        // Fallback gracefully to live 0 counts
+        setPending(list(users));
+        setProjectsCount(list(projects).length);
+        setFilesCount(list(files).length);
+        const inv = list(invoices);
+        setInvoiceStats({
+          total: inv.length,
+          open: inv.filter((i: any) => i.status && !['PAID', 'VOID', 'CANCELLED', 'DRAFT'].includes(i.status)).length,
+        });
+        setConversations(
+          list(convs)
+            .sort((a: ConversationDto, b: ConversationDto) => (b.lastMessageAt || '').localeCompare(a.lastMessageAt || ''))
+            .slice(0, 5),
+        );
       } finally {
         setLoading(false);
       }
     }
-    loadMetrics();
+    load();
   }, []);
 
-  const formatBilled = (val: number) => {
-    return `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
+  const today = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  const firstName = (me?.name || 'Stephen').split(' ')[0];
 
   return (
-    <div className="space-y-6 text-left">
-      {/* Admin Suite Banner */}
-      <div className="p-4 rounded-xl bg-[var(--surface-raised)] border border-[var(--primary)]/40 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[var(--primary)] text-white flex items-center justify-center shrink-0">
-            <Shield className="w-5 h-5" />
-          </div>
+    <div className="space-y-6 text-left portal-stagger">
+      {/* Hero */}
+      <section className="portal-hero p-6 md:p-8">
+        <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <h2 className="text-base font-bold text-[var(--text)]">Admin Executive Suite</h2>
-            <p className="text-xs text-[var(--muted-text)]">
-              Authorized management controls for client approvals, project assignments, deliverables, and billing.
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#61e3ba]">{today}</p>
+            <h1 className="mt-2 text-2xl md:text-[2rem] font-semibold leading-tight text-white">Welcome back, {firstName}</h1>
+            <p className="mt-2 text-sm text-white/70 max-w-lg">
+              {loading
+                ? 'Gathering today’s numbers…'
+                : pending.length > 0
+                  ? `${pending.length} ${pending.length === 1 ? 'person is' : 'people are'} waiting for your approval.`
+                  : 'No sign-ups are waiting. Everything is up to date.'}
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/admin/clients"
+              className="inline-flex items-center gap-2 rounded-full bg-white text-[#13235a] px-4 py-2 text-sm font-semibold hover:bg-white/90 transition-colors"
+            >
+              Review sign-ups <ArrowRight className="w-4 h-4" />
+            </Link>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-2 text-xs text-white/85">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#61e3ba]" /> Admin access verified
+            </span>
+          </div>
         </div>
-        <Badge variant="accent" size="sm">Stephen Privileged Access</Badge>
+      </section>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Pending approvals"
+          value={pending.length}
+          hint={pending.length ? 'Waiting for you' : 'All clear'}
+          icon={Users}
+          tone="amber"
+          to="/admin/clients"
+          loading={loading}
+        />
+        <StatCard label="Projects" value={projectsCount} hint="Across all clients" icon={FolderKanban} tone="blue" to="/admin/projects" loading={loading} />
+        <StatCard label="Deliverables" value={filesCount} hint="Files in the lifecycle" icon={FileCheck2} tone="indigo" to="/admin/files" loading={loading} />
+        <StatCard
+          label="Invoices"
+          value={invoiceStats.total}
+          hint={invoiceStats.open ? `${invoiceStats.open} awaiting payment` : 'None outstanding'}
+          icon={CreditCard}
+          tone="mint"
+          to="/admin/invoices"
+          loading={loading}
+        />
       </div>
 
-      {/* Owner Overview Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Pending Approvals
-            </span>
-            <Users className="w-4 h-4 text-[var(--warning-text)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {loading ? '...' : `${pendingCount} ${pendingCount === 1 ? 'Registration' : 'Registrations'}`}
-          </p>
-          <Link to="/admin/clients" className="text-xs text-[var(--primary-link)] hover:underline flex items-center gap-1 mt-2">
-            Review Queue <ArrowRight className="w-3 h-3" />
-          </Link>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Approvals queue */}
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row items-start justify-between space-y-0">
+            <div>
+              <CardTitle>Approval queue</CardTitle>
+              <CardDescription>New sign-ups can’t see anything until you approve them</CardDescription>
+            </div>
+            <Link to="/admin/clients" className="text-xs font-semibold text-[var(--primary-link)] hover:underline shrink-0">
+              View all
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-14 rounded-2xl bg-[var(--surface-raised)] animate-pulse" />
+                ))}
+              </div>
+            ) : pending.length === 0 ? (
+              <div className="flex flex-col items-center text-center py-10">
+                <span className="w-12 h-12 rounded-2xl bg-[var(--success-bg)] text-[var(--success-text)] flex items-center justify-center mb-3">
+                  <CheckCircle2 className="w-6 h-6" />
+                </span>
+                <p className="text-sm font-semibold text-[var(--text)]">You’re all caught up</p>
+                <p className="text-xs text-[var(--muted-text)] mt-1">New sign-ups will appear here.</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-[var(--border)]">
+                {pending.slice(0, 5).map((user) => (
+                  <li key={user.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <Avatar name={user.name} email={user.email} seed={user.id} size="md" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-[var(--text)] truncate">{user.name || user.email}</p>
+                      <p className="text-xs text-[var(--muted-text)] truncate">
+                        {user.email}
+                        {user.date ? ` · signed up ${user.date}` : ''}
+                      </p>
+                    </div>
+                    <Link
+                      to="/admin/clients"
+                      className="text-xs font-semibold rounded-full px-3 py-1.5 bg-[var(--primary-soft)] text-[var(--primary-link)] hover:bg-[var(--primary)] hover:text-white transition-colors shrink-0"
+                    >
+                      Review
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
         </Card>
 
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Active Engagements
-            </span>
-            <FolderKanban className="w-4 h-4 text-[var(--primary)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {loading ? '...' : `${projectsCount} ${projectsCount === 1 ? 'Project' : 'Projects'}`}
-          </p>
-          <Link to="/admin/projects" className="text-xs text-[var(--primary-link)] hover:underline flex items-center gap-1 mt-2">
-            Manage Projects <ArrowRight className="w-3 h-3" />
-          </Link>
-        </Card>
+        <div className="space-y-6">
+          {/* Recent conversations */}
+          <Card>
+            <CardHeader className="flex-row items-start justify-between space-y-0">
+              <CardTitle>Recent messages</CardTitle>
+              <Link to="/admin/messages" className="text-xs font-semibold text-[var(--primary-link)] hover:underline">
+                Open inbox
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="h-24 rounded-2xl bg-[var(--surface-raised)] animate-pulse" />
+              ) : conversations.length === 0 ? (
+                <p className="text-sm text-[var(--muted-text)] py-4">No conversations yet.</p>
+              ) : (
+                <ul className="space-y-1">
+                  {conversations.map((conv) => {
+                    const other = counterpart(conv, 'admin');
+                    const title = conversationTitle(conv, 'admin');
+                    return (
+                      <li key={conv.id}>
+                        <Link to="/admin/messages" className="flex items-center gap-3 rounded-2xl p-2 -mx-2 hover:bg-[var(--surface-raised)] transition-colors">
+                          <Avatar name={title} email={other?.email} seed={other?.id || conv.id} size="sm" />
+                          <span className="flex-1 min-w-0">
+                            <span className="flex items-baseline justify-between gap-2">
+                              <span className="text-sm font-medium text-[var(--text)] truncate">{title}</span>
+                              <span className="text-[0.625rem] text-[var(--muted-text)] shrink-0">{shortTime(conv.lastMessageAt)}</span>
+                            </span>
+                            <span className="block text-xs text-[var(--muted-text)] truncate">{conv.messages?.[0]?.content || 'No messages yet'}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
 
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Files Awaiting Review
-            </span>
-            <FileCheck2 className="w-4 h-4 text-[var(--accent-cyan)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {loading ? '...' : `${filesCount} ${filesCount === 1 ? 'Deliverable' : 'Deliverables'}`}
-          </p>
-          <Link to="/admin/files" className="text-xs text-[var(--primary-link)] hover:underline flex items-center gap-1 mt-2">
-            View Files <ArrowRight className="w-3 h-3" />
-          </Link>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Billed This Month
-            </span>
-            <CreditCard className="w-4 h-4 text-[var(--success-text)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {loading ? '...' : formatBilled(billedTotal)}
-          </p>
-          <Link to="/admin/invoices" className="text-xs text-[var(--primary-link)] hover:underline flex items-center gap-1 mt-2">
-            Invoice Ledger <ArrowRight className="w-3 h-3" />
-          </Link>
-        </Card>
+          {/* Shortcuts */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Shortcuts</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-2">
+              {ACTIONS.map(({ to, label, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="portal-lift flex flex-col gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-[var(--primary-soft)] text-[var(--primary-link)] flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--text)] leading-snug">{label}</span>
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       </div>
-
-      {/* Quick Operations Panel */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Administrative Workflows</CardTitle>
-          <CardDescription>Direct shortcuts to privileged operations</CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <Link to="/admin/clients">
-            <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--primary)] transition-all">
-              <h4 className="text-sm font-bold text-[var(--text)]">Invite New Client</h4>
-              <p className="text-xs text-[var(--muted-text)] mt-1">Generate verified invitation token for client onboarding.</p>
-            </div>
-          </Link>
-
-          <Link to="/admin/projects">
-            <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--primary)] transition-all">
-              <h4 className="text-sm font-bold text-[var(--text)]">Create Project</h4>
-              <p className="text-xs text-[var(--muted-text)] mt-1">Set up engagement, connect Drive materials, assign access.</p>
-            </div>
-          </Link>
-
-          <Link to="/admin/invoices">
-            <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--primary)] transition-all">
-              <h4 className="text-sm font-bold text-[var(--text)]">Issue Milestone Invoice</h4>
-              <p className="text-xs text-[var(--muted-text)] mt-1">Create PDF statement with unique number and itemized scope.</p>
-            </div>
-          </Link>
-        </CardContent>
-      </Card>
     </div>
   );
 };

@@ -1,179 +1,123 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { messagesApi, type MessageDto } from '../../../services/messages-api';
 import { messagesSocket } from '../../../services/messages-socket';
-import { getActivePersona } from '../../../services/projects-api';
+import { useCurrentUser } from '../../../services/session';
+
+/** Adds or replaces messages by id / idempotency key, keeping chronological order. */
+function merge(prev: MessageDto[], incoming: MessageDto[]): MessageDto[] {
+  const next = [...prev];
+  for (const msg of incoming) {
+    const index = next.findIndex(
+      (m) => m.id === msg.id || (!!m.idempotencyKey && m.idempotencyKey === msg.idempotencyKey),
+    );
+    if (index >= 0) next[index] = msg;
+    else next.push(msg);
+  }
+  return next.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
 
 export function useMessages(conversationId: string | null) {
+  const me = useCurrentUser();
   const [messages, setMessages] = useState<MessageDto[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSending, setIsSending] = useState<boolean>(false);
-  const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [isConnected, setIsConnected] = useState(messagesSocket.isConnected());
   const [error, setError] = useState<string | null>(null);
-
   const lastTimestampRef = useRef<string | null>(null);
 
-  // Initialize socket and monitor connection status
+  useEffect(() => {
+    lastTimestampRef.current = messages.length ? messages[messages.length - 1].createdAt : null;
+  }, [messages]);
+
+  // Connection status, and catching up on anything missed while disconnected.
   useEffect(() => {
     messagesSocket.connect();
-    const unsubStatus = messagesSocket.onStatusChange((connected) => {
+    return messagesSocket.onStatusChange((connected) => {
       setIsConnected(connected);
-      // If reconnecting and we have an active conversation, sync missed messages
       if (connected && conversationId && lastTimestampRef.current) {
         messagesApi
           .syncReconnect(conversationId, lastTimestampRef.current)
-          .then((missed) => {
-            if (missed && missed.length > 0) {
-              setMessages((prev) => {
-                const existingIds = new Set(prev.map((m) => m.id));
-                const newItems = missed.filter((m) => !existingIds.has(m.id));
-                return [...prev, ...newItems];
-              });
-            }
-          })
+          .then((missed) => missed.length && setMessages((prev) => merge(prev, missed)))
           .catch(() => {});
       }
     });
-
-    return () => {
-      unsubStatus();
-    };
   }, [conversationId]);
 
-  // Handle room joining and initial message fetching
+  // Load the thread and listen for live messages.
   useEffect(() => {
-    if (!conversationId) {
-      setMessages([]);
-      return;
-    }
+    setMessages([]);
+    setError(null);
+    if (!conversationId) return;
 
+    let cancelled = false;
     messagesSocket.joinConversation(conversationId);
     setIsLoading(true);
-    setError(null);
-
     messagesApi
       .getMessages(conversationId)
-      .then((data) => {
-        setMessages(data);
-        if (data.length > 0) {
-          lastTimestampRef.current = data[data.length - 1].createdAt;
-        }
-      })
-      .catch((err) => {
-        setError(err.message || 'Failed to load messages');
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+      .then((data) => !cancelled && setMessages((prev) => merge(prev, data)))
+      .catch((err) => !cancelled && setError(err.message || 'Could not load messages.'))
+      .finally(() => !cancelled && setIsLoading(false));
 
-    // Listen for live messages
-    const unsubMsg = messagesSocket.onMessage((newMsg) => {
-      if (newMsg.conversationId === conversationId) {
-        setMessages((prev) => {
-          // Deduplicate by message ID or idempotencyKey
-          const exists = prev.some(
-            (m) =>
-              m.id === newMsg.id ||
-              (m.idempotencyKey && m.idempotencyKey === newMsg.idempotencyKey),
-          );
-          if (exists) {
-            return prev.map((m) =>
-              m.idempotencyKey === newMsg.idempotencyKey ? newMsg : m,
-            );
-          }
-          lastTimestampRef.current = newMsg.createdAt;
-          return [...prev, newMsg];
-        });
+    const unsubscribe = messagesSocket.onMessage((msg) => {
+      if (msg.conversationId === conversationId) {
+        setMessages((prev) => merge(prev, [msg]));
       }
     });
 
     return () => {
-      unsubMsg();
+      cancelled = true;
+      unsubscribe();
       messagesSocket.leaveConversation(conversationId);
     };
   }, [conversationId]);
 
   const sendMessage = useCallback(
     async (content: string, fileVersionIds?: string[]) => {
-      if (!conversationId || !content.trim()) return;
+      // The API requires text; an attachment on its own gets a short caption.
+      const text = content.trim() || (fileVersionIds?.length ? 'Shared a file' : '');
+      if (!conversationId || !text) return;
 
-      const persona = getActivePersona();
-      const idempotencyKey = `idem-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-
-      // Optimistic message
-      const optimisticMessage: MessageDto = {
-        id: `optimistic-${idempotencyKey}`,
+      const idempotencyKey = `idem-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const optimistic: MessageDto = {
+        id: `pending-${idempotencyKey}`,
         conversationId,
-        senderId: persona.id,
+        senderId: me?.id ?? 'me',
         sender: {
-          id: persona.id,
-          name: persona.name,
-          email: persona.email,
-          role: persona.role,
+          id: me?.id ?? 'me',
+          name: me?.name ?? null,
+          email: me?.email,
+          role: me?.role ?? 'Client',
         },
-        content: content.trim(),
+        content: text,
         idempotencyKey,
         createdAt: new Date().toISOString(),
+        pending: true,
       };
 
-      setMessages((prev) => [...prev, optimisticMessage]);
+      setMessages((prev) => merge(prev, [optimistic]));
       setIsSending(true);
+      setError(null);
 
       try {
         let confirmed: MessageDto;
-        if (isConnected) {
-          try {
-            confirmed = await messagesSocket.sendMessage(
-              conversationId,
-              content.trim(),
-              idempotencyKey,
-              fileVersionIds,
-            );
-          } catch {
-            // Fallback to HTTP if socket emit fails
-            confirmed = await messagesApi.sendMessage(
-              conversationId,
-              content.trim(),
-              idempotencyKey,
-              fileVersionIds,
-            );
-          }
-        } else {
-          // Send over REST if socket is disconnected
-          confirmed = await messagesApi.sendMessage(
-            conversationId,
-            content.trim(),
-            idempotencyKey,
-            fileVersionIds,
-          );
+        try {
+          confirmed = await messagesSocket.sendMessage(conversationId, text, idempotencyKey, fileVersionIds);
+        } catch {
+          // Socket down or unconfirmed: send over HTTP. The idempotency key prevents duplicates.
+          confirmed = await messagesApi.sendMessage(conversationId, text, idempotencyKey, fileVersionIds);
         }
-
-        // Replace optimistic entry with server-confirmed message
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.idempotencyKey === idempotencyKey ? confirmed : m,
-          ),
-        );
-        lastTimestampRef.current = confirmed.createdAt;
+        setMessages((prev) => merge(prev, [confirmed]));
         return confirmed;
       } catch (err: any) {
-        // Remove optimistic message and show error
-        setMessages((prev) =>
-          prev.filter((m) => m.idempotencyKey !== idempotencyKey),
-        );
+        setMessages((prev) => prev.filter((m) => m.idempotencyKey !== idempotencyKey));
+        setError(err?.message || 'Your message was not sent.');
         throw err;
       } finally {
         setIsSending(false);
       }
     },
-    [conversationId, isConnected],
+    [conversationId, me],
   );
 
-  return {
-    messages,
-    isLoading,
-    isSending,
-    isConnected,
-    error,
-    sendMessage,
-  };
+  return { messages, isLoading, isSending, isConnected, error, sendMessage, currentUserId: me?.id ?? null };
 }

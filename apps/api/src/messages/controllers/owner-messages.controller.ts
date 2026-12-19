@@ -33,6 +33,13 @@ export class OwnerMessagesController {
     return this.conversationsService.createConversation(dto, user);
   }
 
+  /** Opens (or creates) the private conversation with a client. */
+  @Post('direct/:userId')
+  @HttpCode(HttpStatus.OK)
+  async openDirectConversation(@Param('userId') userId: string) {
+    return this.conversationsService.findOrCreateDirectWithAdmin(userId);
+  }
+
   @Patch(':id/members')
   @HttpCode(HttpStatus.OK)
   async manageMember(

@@ -8,6 +8,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
 import { ClerkAuthGuard } from '../auth/guards/clerk-auth.guard.js';
 import { AccountStatusGuard } from '../auth/guards/account-status.guard.js';
@@ -18,6 +19,7 @@ import { ConversationsService } from './services/conversations.service.js';
 import { MessagesService } from './services/messages.service.js';
 import { SendMessageDto } from './dto/send-message.dto.js';
 import { SyncReconnectDto } from './dto/sync-reconnect.dto.js';
+import { MessagesGateway } from './messages.gateway.js';
 
 @Controller('conversations')
 @UseGuards(ClerkAuthGuard, AccountStatusGuard)
@@ -25,11 +27,22 @@ export class MessagesController {
   constructor(
     private conversationsService: ConversationsService,
     private messagesService: MessagesService,
+    private gateway: MessagesGateway,
   ) {}
 
   @Get()
   async getConversations(@CurrentUser() user: AuthenticatedUser) {
     return this.conversationsService.getConversationsForUser(user);
+  }
+
+  /** A client's private conversation with the admin, created on first use. */
+  @Post('admin')
+  @HttpCode(HttpStatus.OK)
+  async getDirectConversationWithAdmin(@CurrentUser() user: AuthenticatedUser) {
+    if (user.role === 'Owner') {
+      throw new BadRequestException('The admin starts conversations from the admin dashboard.');
+    }
+    return this.conversationsService.findOrCreateDirectWithAdmin(user.id);
   }
 
   @Get(':id')
@@ -61,7 +74,10 @@ export class MessagesController {
     @Body() dto: SendMessageDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.messagesService.sendMessage(id, dto, user);
+    const message = await this.messagesService.sendMessage(id, dto, user);
+    // Messages sent over HTTP (when the socket is down) are delivered live too.
+    await this.gateway.broadcastMessage(message);
+    return message;
   }
 
   @Get(':id/sync')

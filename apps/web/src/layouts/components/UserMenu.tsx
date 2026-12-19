@@ -5,7 +5,8 @@ import { Badge } from '../../components/ui/Badge';
 import { Sun, Moon, Monitor, LogOut, Check } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
-import { loadClerk } from '../../services/clerk-client';
+import { signOutOfPortal } from '../../services/session';
+import { Avatar } from '../../components/ui/Avatar';
 
 export interface UserMenuProps {
   name?: string;
@@ -14,30 +15,14 @@ export interface UserMenuProps {
 }
 
 export const UserMenu: React.FC<UserMenuProps> = ({
-  name = 'Stephen Oderinde',
-  email = 'stephenoderinde@gmail.com',
-  role = 'Admin',
+  name = '',
+  email = '',
+  role = 'Client',
 }) => {
   const { theme, setTheme } = useTheme();
   const isAdmin = role === 'Admin' || role === 'Owner';
 
-  const initials = name
-    .split(' ')
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-
-  const handleSignOut = async () => {
-    try {
-      const clerk = await loadClerk();
-      if (clerk) {
-        await clerk.signOut();
-      }
-    } catch {}
-    localStorage.removeItem('portal_auth_token');
-    window.location.href = isAdmin ? '/admin' : '/sign-in';
-  };
+  const handleSignOut = () => signOutOfPortal(isAdmin);
 
   return (
     <DropdownMenu.Root>
@@ -50,9 +35,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
           )}
           aria-label="Open user profile menu"
         >
-          <div className="w-8 h-8 rounded-full bg-[var(--primary)] text-white font-semibold text-xs flex items-center justify-center shadow-xs">
-            {initials}
-          </div>
+          <Avatar name={name} email={email} size="sm" />
         </button>
       </DropdownMenu.Trigger>
 
@@ -61,14 +44,14 @@ export const UserMenu: React.FC<UserMenuProps> = ({
           align="end"
           sideOffset={8}
           className={cn(
-            'z-50 min-w-[240px] rounded-xl p-2 shadow-xl border text-left',
+            'z-50 min-w-[248px] rounded-2xl p-2 shadow-[var(--float-shadow)] border text-left',
             'bg-[var(--surface)] text-[var(--text)] border-[var(--border)]',
             'animate-in fade-in-80 zoom-in-95'
           )}
         >
           <div className="px-3 py-2 border-b border-[var(--border)] mb-1">
             <div className="flex items-center justify-between mb-1">
-              <p className="text-sm font-semibold truncate text-[var(--text)]">{name}</p>
+              <p className="text-sm font-semibold truncate text-[var(--text)]">{name || (isAdmin ? 'Admin' : 'Client')}</p>
               <Badge variant={isAdmin ? 'accent' : 'neutral'} size="sm">
                 {isAdmin ? 'Admin' : 'Client'}
               </Badge>

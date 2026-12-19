@@ -13,6 +13,9 @@ vi.mock('../../../services/messages-api', () => ({
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     syncReconnect: vi.fn(),
+    openAdminConversation: vi.fn(() => Promise.resolve(null)),
+    listClients: vi.fn(() => Promise.resolve([])),
+    openDirectConversation: vi.fn(),
   },
 }));
 
@@ -28,6 +31,7 @@ vi.mock('../../../services/messages-socket', () => ({
       return () => {};
     }),
     disconnect: vi.fn(),
+    isConnected: vi.fn(() => true),
   },
 }));
 
@@ -93,8 +97,9 @@ describe('MessagesPage (Screen 13)', () => {
   it('renders messages page heading and connected badge', async () => {
     renderComponent();
 
-    expect(screen.getByText('Messages & Communication')).toBeInTheDocument();
-    expect(screen.getByText('Connected')).toBeInTheDocument();
+    expect(screen.getByText('Talk to Stephen')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Live')).toBeInTheDocument());
+    expect(messagesApi.openAdminConversation).toHaveBeenCalled();
     // Fixture badge must NOT be present
     expect(screen.queryByText('P05 Preview')).not.toBeInTheDocument();
   });
@@ -122,13 +127,13 @@ describe('MessagesPage (Screen 13)', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText(/Type a message/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/Write a message/i)).toBeInTheDocument();
     });
 
-    const input = screen.getByPlaceholderText(/Type a message/i);
+    const input = screen.getByPlaceholderText(/Write a message/i);
     fireEvent.change(input, { target: { value: 'Reviewing wireframes now.' } });
 
-    const sendBtn = screen.getByRole('button', { name: /Send/i });
+    const sendBtn = screen.getByRole('button', { name: /Send message/i });
     fireEvent.click(sendBtn);
 
     await waitFor(() => {

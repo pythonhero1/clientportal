@@ -1,23 +1,27 @@
 import { io, Socket } from 'socket.io-client';
-import { getAuthHeaders, getActivePersona } from './projects-api';
-import { API_BASE_URL } from './api-client';
+import { getActivePersona } from './projects-api';
 import type { MessageDto } from './messages-api';
+import { API_BASE_URL } from './api-client';
+import { getFreshToken } from './session';
 
+/**
+ * Live messaging over Socket.IO. The API may live on another origin (Render) than this site
+ * (Cloudflare Pages), so the socket connects to the API origin.
+ *
+ * Clerk tokens expire within about a minute, so the auth payload is a function: Socket.IO calls it
+ * on every connection attempt, including automatic reconnects, and it supplies a fresh token.
+ */
 class MessagesSocketClient {
   private socket: Socket | null = null;
-  private currentConversationId: string | null = null;
+  private joined = new Set<string>();
   private messageListeners: ((msg: MessageDto) => void)[] = [];
   private statusListeners: ((connected: boolean) => void)[] = [];
 
   connect(): Socket {
-    if (this.socket && this.socket.connected) {
+    if (this.socket) {
       return this.socket;
     }
 
-    const persona = getActivePersona();
-    const authHeaders = getAuthHeaders() as Record<string, string>;
-
-    // The API may live on another origin (Render) than this site (Cloudflare Pages).
     this.socket = io(`${API_BASE_URL}/messages`, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
@@ -25,31 +29,33 @@ class MessagesSocketClient {
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-      auth: {
-        'x-mock-user-id': persona.id,
-        'x-mock-role': persona.role,
-        'x-mock-status': 'ACTIVE',
-        token: authHeaders['Authorization']?.replace('Bearer ', ''),
+      auth: (cb) => {
+        getFreshToken()
+          .then((token) => {
+            if (token) {
+              cb({ token });
+            } else if (window.location.hostname === 'localhost') {
+              // Local automated-test mode only; the API ignores these outside NODE_ENV=test.
+              const persona = getActivePersona();
+              cb({ 'x-mock-user-id': persona.id, 'x-mock-role': persona.role });
+            } else {
+              cb({});
+            }
+          })
+          .catch(() => cb({}));
       },
-      extraHeaders: authHeaders,
     });
 
     this.socket.on('connect', () => {
       this.notifyStatus(true);
-      if (this.currentConversationId) {
-        this.socket?.emit('join_conversation', {
-          conversationId: this.currentConversationId,
-        });
-      }
+      // Rejoin every open conversation after a reconnect.
+      this.joined.forEach((conversationId) => {
+        this.socket?.emit('join_conversation', { conversationId });
+      });
     });
 
-    this.socket.on('disconnect', () => {
-      this.notifyStatus(false);
-    });
-
-    this.socket.on('connect_error', () => {
-      this.notifyStatus(false);
-    });
+    this.socket.on('disconnect', () => this.notifyStatus(false));
+    this.socket.on('connect_error', () => this.notifyStatus(false));
 
     this.socket.on('message_created', (msg: MessageDto) => {
       this.messageListeners.forEach((listener) => listener(msg));
@@ -59,17 +65,15 @@ class MessagesSocketClient {
   }
 
   joinConversation(conversationId: string) {
-    this.currentConversationId = conversationId;
-    if (this.socket && this.socket.connected) {
+    this.joined.add(conversationId);
+    if (this.socket?.connected) {
       this.socket.emit('join_conversation', { conversationId });
     }
   }
 
   leaveConversation(conversationId: string) {
-    if (this.currentConversationId === conversationId) {
-      this.currentConversationId = null;
-    }
-    if (this.socket && this.socket.connected) {
+    this.joined.delete(conversationId);
+    if (this.socket?.connected) {
       this.socket.emit('leave_conversation', { conversationId });
     }
   }
@@ -81,22 +85,25 @@ class MessagesSocketClient {
     fileVersionIds?: string[],
   ): Promise<MessageDto> {
     return new Promise((resolve, reject) => {
-      if (!this.socket || !this.socket.connected) {
+      if (!this.socket?.connected) {
         reject(new Error('Socket not connected'));
         return;
       }
-
-      this.socket.emit(
-        'send_message',
-        { conversationId, content, idempotencyKey, fileVersionIds },
-        (res: any) => {
-          if (res?.status === 'OK' && res?.message) {
-            resolve(res.message);
-          } else {
-            reject(new Error(res?.error || 'Failed to send message'));
-          }
-        },
-      );
+      this.socket
+        .timeout(10_000)
+        .emit(
+          'send_message',
+          { conversationId, content, idempotencyKey, fileVersionIds },
+          (err: Error | null, res: any) => {
+            if (err) {
+              reject(new Error('The live connection did not confirm the message.'));
+            } else if (res?.status === 'OK' && res?.message) {
+              resolve(res.message);
+            } else {
+              reject(new Error(res?.error || res?.message || 'Failed to send message'));
+            }
+          },
+        );
     });
   }
 
@@ -109,19 +116,20 @@ class MessagesSocketClient {
 
   onStatusChange(callback: (connected: boolean) => void): () => void {
     this.statusListeners.push(callback);
-    // Notify immediate state
     callback(this.socket?.connected || false);
     return () => {
       this.statusListeners = this.statusListeners.filter((cb) => cb !== callback);
     };
   }
 
+  isConnected(): boolean {
+    return this.socket?.connected || false;
+  }
+
   disconnect() {
-    if (this.socket) {
-      this.socket.disconnect();
-      this.socket = null;
-      this.currentConversationId = null;
-    }
+    this.socket?.disconnect();
+    this.socket = null;
+    this.joined.clear();
   }
 
   private notifyStatus(connected: boolean) {

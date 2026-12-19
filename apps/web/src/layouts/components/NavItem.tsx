@@ -5,76 +5,50 @@ import { cn } from '../../utils/cn';
 export interface NavItemProps {
   to: string;
   label: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  icon: React.ComponentType<{ className?: string }>;
   badge?: string | number;
   compact?: boolean;
+  end?: boolean;
   onClick?: () => void;
 }
 
-export const NavItem: React.FC<NavItemProps> = ({
-  to,
-  label,
-  icon: Icon,
-  badge,
-  compact = false,
-  onClick,
-}) => {
-  return (
-    <NavLink
-      to={to}
-      onClick={onClick}
-      title={compact ? label : undefined}
-      style={({ isActive }) => (isActive ? { color: '#ffffff' } : undefined)}
-      className={({ isActive }) =>
-        cn(
-          'group relative flex items-center transition-all rounded-lg font-medium text-sm select-none no-underline',
-          'focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-1',
-          compact ? 'justify-center p-3 w-12 h-12 mx-auto' : 'px-3.5 py-2.5 gap-3 w-full',
-          isActive
-            ? 'bg-[var(--primary)] text-white shadow-xs font-semibold'
-            : 'text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]'
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <Icon
-            className={cn(
-              'w-5 h-5 shrink-0 transition-colors',
-              isActive ? 'text-white' : 'text-[var(--muted-text)] group-hover:text-[var(--text)]'
-            )}
-            style={isActive ? { color: '#ffffff' } : undefined}
-          />
-
-          {!compact && (
+/** Navigation link for the midnight sidebar: gradient pill when active. */
+export const NavItem: React.FC<NavItemProps> = ({ to, label, icon: Icon, badge, compact = false, end, onClick }) => (
+  <NavLink
+    to={to}
+    end={end}
+    onClick={onClick}
+    title={compact ? label : undefined}
+    aria-label={compact ? label : undefined}
+    className={({ isActive }) =>
+      cn(
+        'group relative flex items-center rounded-xl text-[0.8125rem] font-medium select-none no-underline transition-[background,color,box-shadow] duration-200',
+        'focus-visible:outline-2 focus-visible:outline-[#8fb0ff] focus-visible:outline-offset-1',
+        compact ? 'justify-center w-11 h-11 mx-auto' : 'px-3 py-2.5 gap-3 w-full',
+        isActive
+          ? 'bg-[image:var(--grad-btn)] text-white shadow-[0_10px_24px_-12px_rgb(53_103_224/80%)]'
+          : 'text-[#a3b0c6] hover:text-white hover:bg-white/[0.06]',
+      )
+    }
+  >
+    {({ isActive }) => (
+      <>
+        <Icon className={cn('w-[18px] h-[18px] shrink-0', isActive ? 'text-white' : 'text-[#7d8aa3] group-hover:text-white')} />
+        {!compact && <span className="flex-1 text-left truncate">{label}</span>}
+        {badge !== undefined &&
+          (compact ? (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#61e3ba]" aria-hidden="true" />
+          ) : (
             <span
               className={cn(
-                'flex-1 text-left truncate transition-colors',
-                isActive
-                  ? 'text-white font-semibold'
-                  : 'text-[var(--muted-text)] group-hover:text-[var(--text)]'
+                'ml-auto min-w-5 text-center text-[0.625rem] px-1.5 py-0.5 rounded-full font-semibold tabular-nums',
+                isActive ? 'bg-white/20 text-white' : 'bg-[#61e3ba]/15 text-[#61e3ba]',
               )}
-              style={isActive ? { color: '#ffffff' } : undefined}
-            >
-              {label}
-            </span>
-          )}
-
-          {!compact && badge !== undefined && (
-            <span
-              className={cn(
-                'ml-auto text-[0.6875rem] px-2 py-0.5 rounded-full font-bold transition-colors',
-                isActive
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[var(--surface-raised)] text-[var(--muted-text)] border border-[var(--border)]'
-              )}
-              style={isActive ? { color: '#ffffff' } : undefined}
             >
               {badge}
             </span>
-          )}
-        </>
-      )}
-    </NavLink>
-  );
-};
+          ))}
+      </>
+    )}
+  </NavLink>
+);

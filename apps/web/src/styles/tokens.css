@@ -114,6 +114,8 @@
   color-scheme: dark;
 }
 
+/* Base resets live in the base layer so Tailwind utilities (layered) can override them. */
+@layer base {
 body {
   margin: 0;
   padding: 0;
@@ -155,6 +157,13 @@ a:not([class]):hover {
   text-decoration: underline;
 }
 
+/* Accessible visible focus indicator */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+}
+
 /* Gradient emphasis for a highlighted word in a heading, as on the website */
 .text-gradient {
   background: var(--grad-text);
@@ -163,11 +172,6 @@ a:not([class]):hover {
   color: transparent;
 }
 
-/* Accessible visible focus indicator */
-:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
 
 /* Website button style for every filled primary button, including screens that style buttons
    inline or with their own classes instead of the shared <Button>: gradient pill with a soft glow. */
@@ -196,4 +200,132 @@ a[style*='background-color: var(--primary)']:hover {
   .auth-secure-badge {
     display: none;
   }
+}
+
+/* ---------- Portal shell ---------- */
+
+/* Midnight sidebar in both themes, with a faint aurora glow, as in the website's footer. */
+.portal-sidebar {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgb(74 63 208 / 28%) 0%, transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgb(97 227 186 / 10%) 0%, transparent 60%),
+    linear-gradient(180deg, #0c1730 0%, #0a1324 100%);
+  border-right: 1px solid rgb(255 255 255 / 6%);
+}
+
+.portal-aurora {
+  background:
+    radial-gradient(60% 100% at 15% 0%, rgb(86 138 255 / 12%) 0%, transparent 70%),
+    radial-gradient(50% 90% at 85% 0%, rgb(97 227 186 / 9%) 0%, transparent 70%);
+}
+[data-theme='dark'] .portal-aurora {
+  background:
+    radial-gradient(60% 100% at 15% 0%, rgb(86 138 255 / 16%) 0%, transparent 70%),
+    radial-gradient(50% 90% at 85% 0%, rgb(97 227 186 / 8%) 0%, transparent 70%);
+}
+
+.portal-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 12%) transparent;
+}
+
+/* Hero panel used on both dashboards */
+.portal-hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(80% 120% at 100% 0%, rgb(97 227 186 / 22%) 0%, transparent 55%),
+    radial-gradient(70% 120% at 0% 100%, rgb(86 138 255 / 35%) 0%, transparent 60%),
+    linear-gradient(135deg, #0c1a3a 0%, #13235a 50%, #2a2390 100%);
+  border-radius: var(--radius-card);
+  box-shadow: 0 30px 60px -36px rgb(19 35 90 / 70%);
+}
+.portal-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 9%) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(90deg, transparent 30%, #000 100%);
+  pointer-events: none;
+}
+
+/* Lift on hover for interactive cards */
+.portal-lift {
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s var(--ease),
+    border-color 0.25s var(--ease);
+}
+.portal-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--float-shadow);
+  border-color: var(--border-strong);
+}
+
+/* ---------- Motion ---------- */
+@keyframes portal-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes portal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes portal-slide { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.portal-page-in { animation: portal-page-in 0.45s var(--ease) both; }
+.portal-fade-in { animation: portal-fade 0.2s ease both; }
+.portal-slide-in { animation: portal-slide 0.28s var(--ease) both; }
+
+/* Children appear one after another */
+.portal-stagger > * { animation: portal-page-in 0.5s var(--ease) both; }
+.portal-stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.portal-stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.portal-stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.portal-stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.portal-stagger > *:nth-child(n + 6) { animation-delay: 0.25s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-page-in,
+  .portal-fade-in,
+  .portal-slide-in,
+  .portal-stagger > *,
+  [class*='animate-[msg-in'] {
+    animation: none !important;
+  }
+  .portal-lift:hover { transform: none; }
+}
+
+/* ---------- Sign-in brand panel ---------- */
+.auth-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: auth-drift 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.auth-orb-a { width: 360px; height: 360px; top: -80px; right: -120px; background: #4a3fd0; }
+.auth-orb-b { width: 300px; height: 300px; bottom: -100px; left: -80px; background: #0f7a5a; animation-delay: -6s; }
+@keyframes auth-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-40px, 30px) scale(1.15); }
+}
+.auth-gradient-text {
+  background: linear-gradient(100deg, #8fb0ff 0%, #a99fff 45%, #61e3ba 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-orb { animation: none; }
+}
+
+/* Inputs that sit inside a wrapper which shows its own focus state */
+.portal-bare-input:focus,
+.portal-bare-input:focus-visible {
+  outline: none;
 }

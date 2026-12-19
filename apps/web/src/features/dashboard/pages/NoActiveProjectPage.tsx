@@ -1,38 +1,57 @@
 import React from 'react';
-import { EmptyState } from '../../../components/ui/EmptyState';
-import { Button } from '../../../components/ui/Button';
-import { FolderPlus, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ClipboardList, MessageSquare, CalendarDays, ArrowRight } from 'lucide-react';
+import { useCurrentUser } from '../../../services/session';
+
+const NEXT_STEPS = [
+  {
+    to: '/onboarding/questionnaire',
+    icon: ClipboardList,
+    title: 'Fill in the project brief',
+    text: 'Tell Stephen about your goals, audience and timeline.',
+  },
+  { to: '/messages', icon: MessageSquare, title: 'Send a message', text: 'Ask anything before your project starts.' },
+  { to: '/meetings', icon: CalendarDays, title: 'Book a discovery call', text: 'Talk through the scope together.' },
+];
 
 export const NoActiveProjectPage: React.FC = () => {
+  const me = useCurrentUser();
+  const firstName = (me?.name || '').split(' ')[0];
+
   return (
-    <div className="space-y-6 text-left max-w-2xl mx-auto">
+    <div className="space-y-6 text-left portal-stagger">
+      <section className="portal-hero p-6 md:p-10">
+        <div className="relative z-10 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#61e3ba]">Your account is active</p>
+          <h1 className="mt-2 text-2xl md:text-[2rem] font-semibold leading-tight text-white">
+            Welcome{firstName ? `, ${firstName}` : ''}. Let’s get your project started.
+          </h1>
+          <p className="mt-3 text-sm text-white/70">
+            Stephen will open your project workspace once the scope is agreed. Until then, these steps help things move quickly.
+          </p>
+        </div>
+      </section>
 
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text)]">
-          Welcome to the Client Portal
-        </h1>
-        <p className="text-xs text-[var(--muted-text)] mt-1">
-          Your portal access is activated. Stephen assigns projects explicitly to client accounts.
-        </p>
-      </div>
-
-      <EmptyState
-        icon={<FolderPlus className="w-6 h-6 text-[var(--primary)]" />}
-        title="No Active Project Assigned"
-        description="You do not currently have an active engagement assigned to your account. Reach out to Stephen or submit an onboarding questionnaire to start a new project."
-        actionLabel="Start Onboarding Brief"
-        onAction={() => {
-          window.location.href = '/onboarding/questionnaire';
-        }}
-      />
-
-      <div className="flex items-center justify-center gap-3">
-        <Link to="/messages">
-          <Button variant="outline" size="sm" leftIcon={<MessageSquare className="w-4 h-4" />}>
-            Contact Stephen Directly
-          </Button>
-        </Link>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {NEXT_STEPS.map(({ to, icon: Icon, title, text }, i) => (
+          <Link
+            key={to}
+            to={to}
+            className="portal-lift group flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--card-shadow)]"
+          >
+            <span className="flex items-center justify-between">
+              <span className="w-11 h-11 rounded-xl bg-[var(--primary-soft)] text-[var(--primary-link)] flex items-center justify-center">
+                <Icon className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-semibold text-[var(--muted-text)]">Step {i + 1}</span>
+            </span>
+            <span className="mt-5 text-base font-semibold text-[var(--text)]">{title}</span>
+            <span className="mt-1 text-sm text-[var(--muted-text)] flex-1">{text}</span>
+            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-link)]">
+              Start <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </span>
+          </Link>
+        ))}
       </div>
     </div>
   );

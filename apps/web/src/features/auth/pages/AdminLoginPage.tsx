@@ -215,6 +215,7 @@ export const AdminLoginPage: React.FC = () => {
   if (isCheckingSession) {
     return (
       <AuthLayout
+        variant="admin"
         tag="ADMIN CONSOLE"
         title="Verifying admin session"
         subtitle="Checking credentials..."
@@ -237,6 +238,7 @@ export const AdminLoginPage: React.FC = () => {
 
   return (
     <AuthLayout
+      variant="admin"
       tag="ADMIN CONSOLE"
       title={mfaRequired ? 'Admin verification' : 'Admin Login'}
       subtitle={
@@ -407,15 +409,15 @@ const checkboxStyle: React.CSSProperties = {
 
 const submitButtonStyle: React.CSSProperties = {
   padding: '0.8125rem 1.5rem',
-  background: 'var(--primary)',
+  background: 'var(--grad-btn)',
   color: '#ffffff',
   border: 'none',
-  borderRadius: '8px',
+  borderRadius: '9999px',
   fontSize: '0.9375rem',
   fontWeight: 600,
   cursor: 'pointer',
-  transition: 'background-color 0.15s ease',
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  transition: 'box-shadow 0.2s ease, transform 0.2s ease',
+  boxShadow: '0 10px 24px -12px rgb(37 86 204 / 60%)',
 };
 
 const backLinkStyle: React.CSSProperties = {

@@ -7,42 +7,38 @@ export interface MobileDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   role?: 'Admin' | 'Owner' | 'Client';
+  userName?: string;
+  userEmail?: string;
 }
 
-export const MobileDrawer: React.FC<MobileDrawerProps> = ({
-  open,
-  onOpenChange,
-  role = 'Client',
-}) => {
-  return (
-    <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 md:hidden animate-in fade-in" />
-        <RadixDialog.Content
-          className="fixed inset-y-0 left-0 z-50 w-72 bg-[var(--surface)] border-r border-[var(--border)] shadow-2xl md:hidden flex flex-col focus:outline-none animate-in slide-in-from-left duration-200"
-          aria-describedby={undefined}
-        >
-          <RadixDialog.Title className="sr-only">Mobile Navigation Menu</RadixDialog.Title>
-
-          <div className="absolute top-4 right-3 z-10">
-            <RadixDialog.Close asChild>
-              <button
-                className="p-2 rounded-lg text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]"
-                aria-label="Close navigation"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </RadixDialog.Close>
-          </div>
-
-          <Sidebar
-            role={role}
-            compact={false}
-            onItemClick={() => onOpenChange(false)}
-            className="w-full h-full border-r-0"
-          />
-        </RadixDialog.Content>
-      </RadixDialog.Portal>
-    </RadixDialog.Root>
-  );
-};
+export const MobileDrawer: React.FC<MobileDrawerProps> = ({ open, onOpenChange, role = 'Client', userName, userEmail }) => (
+  <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
+    <RadixDialog.Portal>
+      <RadixDialog.Overlay className="fixed inset-0 bg-[#0a1324]/60 backdrop-blur-sm z-50 md:hidden portal-fade-in" />
+      <RadixDialog.Content
+        className="fixed inset-y-0 left-0 z-50 w-[280px] shadow-2xl md:hidden flex flex-col focus:outline-none portal-slide-in"
+        aria-describedby={undefined}
+      >
+        <RadixDialog.Title className="sr-only">Mobile Navigation Menu</RadixDialog.Title>
+        <div className="absolute top-5 right-3 z-10">
+          <RadixDialog.Close asChild>
+            <button
+              className="p-2 rounded-lg text-[#a3b0c6] hover:text-white hover:bg-white/10"
+              aria-label="Close navigation"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </RadixDialog.Close>
+        </div>
+        <Sidebar
+          role={role}
+          compact={false}
+          onItemClick={() => onOpenChange(false)}
+          className="w-full h-full"
+          userName={userName}
+          userEmail={userEmail}
+        />
+      </RadixDialog.Content>
+    </RadixDialog.Portal>
+  </RadixDialog.Root>
+);

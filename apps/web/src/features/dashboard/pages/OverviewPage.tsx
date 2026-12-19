@@ -1,24 +1,52 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
-import { FolderGit2, FileText, ArrowUpRight, CheckCircle2, Clock } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { StatCard } from '../../../components/ui/StatCard';
+import {
+  FolderGit2,
+  FileText,
+  Globe,
+  CheckCircle2,
+  Circle,
+  Clock,
+  MessageSquare,
+  Receipt,
+  CalendarDays,
+  ArrowRight,
+  ExternalLink,
+  Sparkles,
+} from 'lucide-react';
 import { fetchClientOverview } from '../../../services/projects-api';
+import { useCurrentUser } from '../../../services/session';
 import { NoActiveProjectPage } from './NoActiveProjectPage';
+import { cn } from '../../../utils/cn';
+
+const label = (status?: string) => (status || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+const QUICK_ACTIONS = [
+  { to: '/messages', label: 'Message Stephen', hint: 'Ask a question or give feedback', icon: MessageSquare },
+  { to: '/files', label: 'Review files', hint: 'Approve or comment on deliverables', icon: FileText },
+  { to: '/meetings', label: 'Book a meeting', hint: 'Pick a time that suits you', icon: CalendarDays },
+  { to: '/invoices', label: 'Invoices', hint: 'View and pay statements', icon: Receipt },
+];
 
 export const OverviewPage: React.FC = () => {
+  const me = useCurrentUser();
   const [overview, setOverview] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchClientOverview()
-      .then((data) => {
-        setOverview(data);
-      })
-      .catch((err) => {
-        console.warn('Overview fetch error:', err);
-      })
+      .then(setOverview)
+      .catch((err) => console.warn('Overview fetch error:', err))
       .finally(() => setLoading(false));
   }, []);
 
@@ -27,206 +55,258 @@ export const OverviewPage: React.FC = () => {
   }
 
   const project = overview?.activeProject;
-  const milestones = project?.milestones || overview?.milestones || [];
-  const documents = project?.documents || overview?.documents || [];
+  const milestones: any[] = overview?.milestones || [];
+  const websites: any[] = overview?.websites || [];
+  const steps: any[] = overview?.onboarding?.steps || [];
+  const current = overview?.currentMilestone;
+
+  const approved = milestones.filter((m) => m.status === 'APPROVED').length;
+  const progress = milestones.length ? Math.round((approved / milestones.length) * 100) : 0;
+  const awaitingReview = milestones.filter((m) => m.status === 'AWAITING_REVIEW').length;
+  const stepsDone = steps.filter((s) => s.status === 'COMPLETED').length;
+  const firstName = (me?.name || '').split(' ')[0];
 
   return (
-    <div className="space-y-6 text-left">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-            {overview?.clientName ? `Welcome back, ${overview.clientName}` : 'Welcome back'}
-          </h1>
-          <p className="text-sm text-[var(--muted-text)] mt-1">
-            Here is what is currently active across your website design and engineering projects.
-          </p>
+    <div className="space-y-6 text-left portal-stagger">
+      {/* Hero */}
+      <section className="portal-hero p-6 md:p-8">
+        <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#61e3ba]">
+              {greeting()}
+              {firstName ? `, ${firstName}` : ''}
+            </p>
+            <h1 className="mt-2 text-2xl md:text-[2rem] font-semibold leading-tight text-white">
+              {loading ? 'Loading your project…' : project?.name}
+            </h1>
+            {project?.description && <p className="mt-2 text-sm text-white/70 max-w-xl line-clamp-2">{project.description}</p>}
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {project?.status && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1 text-xs font-medium text-white">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#61e3ba]" />
+                  {label(project.status)}
+                </span>
+              )}
+              {current?.title && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1 text-xs text-white/85">
+                  <Clock className="w-3.5 h-3.5" />
+                  Now: {current.title}
+                </span>
+              )}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {project?.id && (
+                <Link
+                  to={`/projects/${project.id}`}
+                  className="inline-flex items-center gap-2 rounded-full bg-white text-[#13235a] px-4 py-2 text-sm font-semibold hover:bg-white/90 transition-colors"
+                >
+                  Open workspace <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
+              <Link
+                to="/messages"
+                className="inline-flex items-center gap-2 rounded-full bg-white/10 ring-1 ring-white/20 text-white px-4 py-2 text-sm font-semibold hover:bg-white/15 transition-colors"
+              >
+                <MessageSquare className="w-4 h-4" /> Message Stephen
+              </Link>
+            </div>
+          </div>
+
+          {/* Progress ring */}
+          <div className="flex items-center gap-5 lg:flex-col lg:gap-3">
+            <div className="relative w-32 h-32 shrink-0">
+              <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgb(255 255 255 / 12%)" strokeWidth="10" />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="url(#ring)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(progress / 100) * 326.7} 326.7`}
+                  className="transition-[stroke-dasharray] duration-1000"
+                />
+                <defs>
+                  <linearGradient id="ring" x1="0" x2="1">
+                    <stop offset="0" stopColor="#568aff" />
+                    <stop offset="1" stopColor="#61e3ba" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-[family-name:var(--font-display)] text-3xl font-semibold text-white tabular-nums">{progress}%</span>
+                <span className="text-[0.625rem] uppercase tracking-[0.14em] text-white/60">complete</span>
+              </div>
+            </div>
+            <p className="text-xs text-white/70 lg:text-center">
+              {milestones.length ? `${approved} of ${milestones.length} milestones approved` : 'Milestones coming soon'}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <Link to="/projects">
-            <Button variant="outline" size="sm" leftIcon={<FolderGit2 className="w-4 h-4" />}>
-              All Projects
-            </Button>
-          </Link>
-          <Link to="/messages">
-            <Button variant="primary" size="sm">
-              Send Message
-            </Button>
-          </Link>
-        </div>
+      </section>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Milestones"
+          value={`${approved}/${milestones.length}`}
+          hint="Approved so far"
+          icon={FolderGit2}
+          tone="blue"
+          to={project?.id ? `/projects/${project.id}` : '/projects'}
+          loading={loading}
+        />
+        <StatCard
+          label="Awaiting your review"
+          value={awaitingReview}
+          hint={awaitingReview ? 'Your approval is needed' : 'Nothing waiting'}
+          icon={FileText}
+          tone="amber"
+          to="/files"
+          loading={loading}
+        />
+        <StatCard
+          label="Websites"
+          value={websites.length}
+          hint={websites.length ? 'Preview and live links' : 'Not published yet'}
+          icon={Globe}
+          tone="indigo"
+          loading={loading}
+        />
+        <StatCard
+          label="Onboarding"
+          value={steps.length ? `${stepsDone}/${steps.length}` : '—'}
+          hint={steps.length && stepsDone === steps.length ? 'All steps done' : 'Steps completed'}
+          icon={Sparkles}
+          tone="mint"
+          to="/onboarding"
+          loading={loading}
+        />
       </div>
 
-      {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Active Project
-            </span>
-            <FolderGit2 className="w-4 h-4 text-[var(--primary)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)] truncate">
-            {project?.name || 'Project Workspace'}
-          </p>
-          <div className="flex items-center gap-2 mt-2">
-            <Badge variant="success" size="sm" dot>
-              {project?.status || 'Active'}
-            </Badge>
-            <span className="text-xs text-[var(--muted-text)]">Active Engagement</span>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Deliverables for Review
-            </span>
-            <FileText className="w-4 h-4 text-[var(--warning-text)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {overview?.stats?.deliverablesNeedingReview ?? 0}
-          </p>
-          <div className="flex items-center gap-2 mt-2">
-            <Badge variant={overview?.stats?.deliverablesNeedingReview ? 'warning' : 'neutral'} size="sm" dot={Boolean(overview?.stats?.deliverablesNeedingReview)}>
-              {overview?.stats?.deliverablesNeedingReview ? 'Action Required' : 'Up to Date'}
-            </Badge>
-            <span className="text-xs text-[var(--muted-text)]">Files & Feedback</span>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Websites & Staging
-            </span>
-            <ArrowUpRight className="w-4 h-4 text-[var(--primary-link)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {project?.websites?.length || 0} Environments
-          </p>
-          <div className="flex items-center gap-2 mt-2">
-            <Badge variant="neutral" size="sm">
-              {project?.websites?.length ? 'Active Preview' : 'Pending Staging'}
-            </Badge>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-[var(--muted-text)] uppercase tracking-wider">
-              Onboarding Progress
-            </span>
-            <CheckCircle2 className="w-4 h-4 text-[var(--success-text)]" />
-          </div>
-          <p className="text-2xl font-bold text-[var(--text)]">
-            {overview?.stats?.onboardingStepsCompleted ?? 0} / 6
-          </p>
-          <div className="flex items-center gap-2 mt-2">
-            <Badge variant="neutral" size="sm">
-              {overview?.stats?.onboardingStepsCompleted ? 'In Progress' : 'Not Started'}
-            </Badge>
-          </div>
-        </Card>
-      </div>
-
-      {/* Main Content Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
+        {/* Milestone timeline */}
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row items-start justify-between space-y-0">
+            <div>
+              <CardTitle>Project timeline</CardTitle>
+              <CardDescription>Every milestone from kickoff to launch</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="space-y-3">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-14 rounded-2xl bg-[var(--surface-raised)] animate-pulse" />
+                ))}
+              </div>
+            ) : milestones.length === 0 ? (
+              <div className="p-8 text-center border border-dashed border-[var(--border)] rounded-2xl">
+                <p className="text-sm text-[var(--muted-text)]">Stephen will add your milestones once the scope is agreed.</p>
+              </div>
+            ) : (
+              <ol className="relative">
+                {milestones.map((ms, idx) => {
+                  const done = ms.status === 'APPROVED';
+                  const active = ms.status === 'AWAITING_REVIEW' || ms.status === 'IN_PROGRESS';
+                  const last = idx === milestones.length - 1;
+                  return (
+                    <li key={ms.id || idx} className="relative flex gap-4 pb-5 last:pb-0">
+                      {!last && (
+                        <span
+                          className={cn('absolute left-[11px] top-7 bottom-0 w-0.5 rounded-full', done ? 'bg-[var(--success-text)]/40' : 'bg-[var(--border)]')}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10 mt-0.5 shrink-0">
+                        {done ? (
+                          <CheckCircle2 className="w-6 h-6 text-[var(--success-text)] bg-[var(--surface)] rounded-full" />
+                        ) : active ? (
+                          <span className="flex w-6 h-6 items-center justify-center rounded-full bg-[var(--primary-soft)] ring-4 ring-[var(--primary)]/10">
+                            <span className="w-2.5 h-2.5 rounded-full bg-[var(--primary)] animate-pulse" />
+                          </span>
+                        ) : (
+                          <Circle className="w-6 h-6 text-[var(--border-strong)] bg-[var(--surface)] rounded-full" />
+                        )}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className={cn('text-sm font-semibold', done ? 'text-[var(--muted-text)]' : 'text-[var(--text)]')}>{ms.title}</span>
+                          <Badge variant={done ? 'success' : ms.status === 'AWAITING_REVIEW' ? 'warning' : active ? 'accent' : 'neutral'} size="sm">
+                            {label(ms.status)}
+                          </Badge>
+                        </div>
+                        {ms.description && <p className="text-xs text-[var(--muted-text)] mt-1">{ms.description}</p>}
+                        {ms.dueDate && !done && (
+                          <p className="text-[0.6875rem] text-[var(--muted-text)] mt-1">
+                            Due {new Date(ms.dueDate).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          {/* Quick actions */}
           <Card>
             <CardHeader>
-              <CardTitle>Project Milestones & Deliverables</CardTitle>
-              <CardDescription>Track key milestones and approve submitted assets</CardDescription>
+              <CardTitle>Quick actions</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {milestones.length === 0 ? (
-                <div className="p-6 text-center border border-dashed border-[var(--border)] rounded-xl">
-                  <p className="text-xs text-[var(--muted-text)]">
-                    No delivery milestones have been configured for this project yet.
-                  </p>
-                </div>
-              ) : (
-                milestones.map((ms: any, idx: number) => (
-                  <div
-                    key={ms.id || idx}
-                    className="flex items-start gap-3 p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)]"
-                  >
-                    {ms.status === 'APPROVED' ? (
-                      <CheckCircle2 className="w-5 h-5 text-[var(--success-text)] shrink-0 mt-0.5" />
-                    ) : ms.status === 'AWAITING_REVIEW' || ms.status === 'IN_PROGRESS' ? (
-                      <Clock className="w-5 h-5 text-[var(--primary)] shrink-0 mt-0.5 animate-pulse" />
-                    ) : (
-                      <div className="w-5 h-5 rounded-full border-2 border-[var(--border)] shrink-0 mt-0.5" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-[var(--text)]">
-                          {idx + 1}. {ms.title}
-                        </span>
-                        <Badge
-                          variant={
-                            ms.status === 'APPROVED'
-                              ? 'success'
-                              : ms.status === 'AWAITING_REVIEW'
-                              ? 'warning'
-                              : 'neutral'
-                          }
-                          size="sm"
-                        >
-                          {ms.status}
-                        </Badge>
-                      </div>
-                      {ms.description && (
-                        <p className="text-xs text-[var(--muted-text)] mt-0.5">{ms.description}</p>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
+            <CardContent className="grid grid-cols-1 gap-2">
+              {QUICK_ACTIONS.map(({ to, label: text, hint, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="group flex items-center gap-3 rounded-2xl p-2.5 -mx-1 hover:bg-[var(--surface-raised)] transition-colors"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-[var(--primary-soft)] text-[var(--primary-link)] flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-medium text-[var(--text)]">{text}</span>
+                    <span className="block text-xs text-[var(--muted-text)] truncate">{hint}</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-[var(--muted-text)] group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+              ))}
             </CardContent>
           </Card>
-        </div>
 
-        <div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Links & Drive Docs</CardTitle>
-              <CardDescription>Authorized project materials</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {documents.length > 0 ? (
-                documents.map((doc: any) => (
+          {/* Websites */}
+          {websites.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Your websites</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {websites.map((site) => (
                   <a
-                    key={doc.id}
-                    href={doc.driveUrl}
+                    key={site.id || site.url}
+                    href={site.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] hover:bg-[var(--inset-surface)] transition-colors group"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] p-3 hover:border-[var(--border-strong)] transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <FileText className="w-4 h-4 text-[var(--primary-link)]" />
-                      <span className="text-sm font-medium text-[var(--text)]">{doc.title}</span>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 text-[var(--muted-text)] group-hover:text-[var(--text)]" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-[var(--text)] truncate">{site.name}</span>
+                      <span className="block text-xs text-[var(--muted-text)] truncate">{site.url}</span>
+                    </span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      {site.environment && <Badge size="sm">{label(site.environment)}</Badge>}
+                      <ExternalLink className="w-4 h-4 text-[var(--muted-text)] group-hover:text-[var(--text)]" />
+                    </span>
                   </a>
-                ))
-              ) : (
-                <div className="p-4 text-center border border-dashed border-[var(--border)] rounded-xl">
-                  <p className="text-xs text-[var(--muted-text)]">No Drive documents linked yet.</p>
-                </div>
-              )}
-
-              <Link
-                to="/onboarding/questionnaire"
-                className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] hover:bg-[var(--inset-surface)] transition-colors group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileText className="w-4 h-4 text-[var(--accent-cyan)]" />
-                  <span className="text-sm font-medium text-[var(--text)]">View Questionnaire</span>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-[var(--muted-text)] group-hover:text-[var(--text)]" />
-              </Link>
-            </CardContent>
-          </Card>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>
