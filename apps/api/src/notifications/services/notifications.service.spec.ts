@@ -100,14 +100,11 @@ describe('NotificationsService', () => {
       message: 'File moved to recovery',
     });
 
-    expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({
-      where: {
-        OR: [
-          { role: 'Owner' },
-          { email: 'stephenoderinde@gmail.com' },
-        ],
-      },
+    // Looks up the ADMIN_EMAIL account first (the single admin), not any Owner.
+    expect(mockPrisma.user.findFirst).toHaveBeenNthCalledWith(1, {
+      where: { email: { equals: 'stephenoderinde@gmail.com', mode: 'insensitive' } },
     });
+    expect(mockPrisma.user.findFirst).toHaveBeenCalledTimes(1);
     expect(mockPrisma.notification.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         userId: 'usr_owner_stephen',

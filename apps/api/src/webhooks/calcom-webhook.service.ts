@@ -1,13 +1,18 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { MeetingStatus } from '@prisma/client';
+import { MeetingStatus, NotificationType } from '@prisma/client';
 import crypto from 'crypto';
+import { getBookingTokenSecret } from '../meetings/booking-token-secret.js';
+import { NotificationsService } from '../notifications/services/notifications.service.js';
 
 @Injectable()
 export class CalComWebhookService {
   private readonly logger = new Logger(CalComWebhookService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private notifications?: NotificationsService,
+  ) {}
 
   /**
    * Validates HMAC-SHA256 signature for incoming Cal.com webhook request.
@@ -71,7 +76,8 @@ export class CalComWebhookService {
 
     try {
       const [payloadB64, signature] = token.split('.');
-      const secret = process.env.INTERNAL_SIGNING_SECRET || 'portal-calcom-internal-token-secret';
+      const secret = getBookingTokenSecret();
+      if (!secret) return null;
 
       const expectedSig = crypto
         .createHmac('sha256', secret)
@@ -203,7 +209,12 @@ export class CalComWebhookService {
     const cancelUrl = data.cancelUrl || (data.uid ? `https://cal.com/booking/${data.uid}?cancel=true` : null);
 
     switch (triggerEvent) {
+      case 'BOOKING_REQUESTED':
       case 'BOOKING_CREATED': {
+        // Events that "require confirmation" first send BOOKING_REQUESTED, then
+        // BOOKING_CREATED once Stephen confirms. Track the pending state in metadata.
+        const awaitingConfirmation = triggerEvent === 'BOOKING_REQUESTED';
+        const meetingMetadata = { ...(data.metadata || {}), awaitingConfirmation };
         await this.prisma.meeting.upsert({
           where: { calBookingUid: bookingUid },
           create: {
@@ -221,7 +232,7 @@ export class CalComWebhookService {
             rescheduleUrl,
             cancelUrl,
             attendees: data.attendees || [],
-            metadata: data.metadata || {},
+            metadata: meetingMetadata,
           },
           update: {
             title,
@@ -234,7 +245,7 @@ export class CalComWebhookService {
             rescheduleUrl,
             cancelUrl,
             attendees: data.attendees || [],
-            metadata: data.metadata || {},
+            metadata: meetingMetadata,
             ...(resolvedProjectId ? { projectId: resolvedProjectId } : {}),
             ...(resolvedClientId ? { clientId: resolvedClientId } : {}),
           },
@@ -321,6 +332,17 @@ export class CalComWebhookService {
         break;
       }
 
+      case 'BOOKING_REJECTED': {
+        await this.prisma.meeting.updateMany({
+          where: { calBookingUid: bookingUid },
+          data: {
+            status: MeetingStatus.REJECTED,
+            cancellationReason: data.rejectionReason || data.cancellationReason || 'Declined by host',
+          },
+        });
+        break;
+      }
+
       default: {
         this.logger.log(`Unhandled Cal.com event: ${triggerEvent}`);
       }
@@ -341,6 +363,58 @@ export class CalComWebhookService {
       },
     });
 
+    await this.notifyParties(triggerEvent, {
+      title,
+      startTime,
+      clientId: resolvedClientId,
+      attendeeName: data.attendees?.[0]?.name || data.responses?.name?.value || null,
+      attendeeEmail: primaryAttendeeEmail || null,
+    });
+
     return { received: true };
+  }
+
+  /** Lets Stephen (and the linked client) know about booking changes. Never fails the webhook. */
+  private async notifyParties(
+    triggerEvent: string,
+    info: { title: string; startTime: Date; clientId: string | null; attendeeName: string | null; attendeeEmail: string | null },
+  ) {
+    if (!this.notifications) return;
+
+    const when = info.startTime.toLocaleString('en-GB', {
+      weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+      timeZone: process.env.CALCOM_DEFAULT_TIMEZONE || 'Africa/Lagos', timeZoneName: 'short',
+    });
+    const who = info.attendeeName || info.attendeeEmail || 'A client';
+
+    const copy: Record<string, { owner: string; client: string }> = {
+      BOOKING_REQUESTED: { owner: `${who} requested a call`, client: 'Call request sent' },
+      BOOKING_CREATED: { owner: `Call booked with ${who}`, client: 'Your call is confirmed' },
+      BOOKING_RESCHEDULED: { owner: `${who} rescheduled a call`, client: 'Your call was rescheduled' },
+      BOOKING_CANCELLED: { owner: `${who} cancelled a call`, client: 'Your call was cancelled' },
+      BOOKING_REJECTED: { owner: `Call request from ${who} declined`, client: 'Your call request was declined' },
+    };
+    const text = copy[triggerEvent];
+    if (!text) return;
+
+    const message = `${info.title} · ${when}`;
+    try {
+      await this.notifications.createNotificationForOwner({
+        type: NotificationType.MEETING_SCHEDULED,
+        title: text.owner,
+        message,
+        link: '/admin/meetings',
+      });
+      if (info.clientId) {
+        await this.notifications.createNotification(info.clientId, {
+          type: NotificationType.MEETING_SCHEDULED,
+          title: text.client,
+          message,
+          link: '/meetings',
+        });
+      }
+    } catch (err: any) {
+      this.logger.warn(`Could not send meeting notification: ${err?.message || err}`);
+    }
   }
 }

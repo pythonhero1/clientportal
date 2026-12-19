@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
@@ -13,11 +13,12 @@ import { CalComEmbedModal } from '../components/CalComEmbedModal';
 import { MeetingDetailModal } from '../components/MeetingDetailModal';
 import type { Meeting } from '../../../services/meetings-api';
 import type { CalendarEvent } from '../../../services/calendar-api';
+import { meetingsToCalendarEvents, meetingStatusBadge } from '../utils/meeting-events';
 import { fetchProjects } from '../../../services/projects-api';
 import { Video, Clock, ChevronLeft, ChevronRight, LayoutGrid, List, Calendar as CalendarIcon, ExternalLink } from 'lucide-react';
 
 export const MeetingsCalendarPage: React.FC = () => {
-  const [projectId, setProjectId] = useState<string>('proj_1');
+  const [projectId, setProjectId] = useState<string>('');
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
 
   React.useEffect(() => {
@@ -35,7 +36,7 @@ export const MeetingsCalendarPage: React.FC = () => {
     meetings,
     isLoading: isMeetingsLoading,
     refetch: refetchMeetings,
-  } = useMeetings(projectId);
+  } = useMeetings();
 
   const {
     filteredEvents,
@@ -50,12 +51,38 @@ export const MeetingsCalendarPage: React.FC = () => {
     resetToToday,
     isLoading: isCalendarLoading,
     refetch: refetchCalendar,
-  } = useProjectCalendar(projectId);
+  } = useProjectCalendar(projectId || undefined);
 
   const [viewMode, setViewMode] = useState<'month' | 'agenda'>('month');
-  const [isBookingOpen, setIsBookingOpen] = useState<boolean>(false);
+  // "Book a call" links elsewhere in the portal open the booker directly with ?book=1.
+  const [isBookingOpen, setIsBookingOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('book') === '1',
+  );
+  React.useEffect(() => {
+    if (!isBookingOpen && new URLSearchParams(window.location.search).has('book')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('book');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    }
+  }, [isBookingOpen]);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
+
+  // Booked calls always appear on the calendar, even before a project exists.
+  const calendarEvents = useMemo(() => {
+    const projectEventIds = new Set(
+      filteredEvents.filter((e) => e.type === 'MEETING').map((e) => e.metadata?.meetingId).filter(Boolean),
+    );
+    const extra = activeFilters.has('MEETING')
+      ? meetingsToCalendarEvents(meetings).filter((e) => !projectEventIds.has(e.metadata.meetingId))
+      : [];
+    return [...filteredEvents, ...extra];
+  }, [filteredEvents, meetings, activeFilters]);
+
+  const upcoming = useMemo(
+    () => meetings.filter((m) => new Date(m.endTime).getTime() >= Date.now() - 60 * 60 * 1000),
+    [meetings],
+  );
 
   const monthName = currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
@@ -90,8 +117,14 @@ export const MeetingsCalendarPage: React.FC = () => {
   };
 
   const handleBookingSuccess = () => {
-    refetchMeetings();
-    refetchCalendar();
+    // Cal.com's webhook lands a few seconds after the booking, so check again shortly.
+    const refresh = () => {
+      refetchMeetings();
+      refetchCalendar();
+    };
+    refresh();
+    window.setTimeout(refresh, 5000);
+    window.setTimeout(refresh, 15000);
   };
 
   return (
@@ -234,13 +267,13 @@ export const MeetingsCalendarPage: React.FC = () => {
               ) : viewMode === 'month' ? (
                 <CalendarMonthView
                   currentDate={currentDate}
-                  events={filteredEvents}
+                  events={calendarEvents}
                   activeTimezone={activeTimezone}
                   onSelectEvent={handleSelectEvent}
                 />
               ) : (
                 <CalendarAgendaView
-                  events={filteredEvents}
+                  events={calendarEvents}
                   activeTimezone={activeTimezone}
                   onSelectEvent={handleSelectEvent}
                 />
@@ -253,20 +286,20 @@ export const MeetingsCalendarPage: React.FC = () => {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Upcoming Scheduled Calls</CardTitle>
-              <CardDescription>Synchronized from Stephen&apos;s verified Cal.com availability</CardDescription>
+              <CardTitle>Your upcoming calls</CardTitle>
+              <CardDescription>Calls you book appear here automatically.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {isMeetingsLoading ? (
                 <div className="py-6 flex justify-center">
                   <Spinner size="md" />
                 </div>
-              ) : meetings.length === 0 ? (
+              ) : upcoming.length === 0 ? (
                 <div className="text-center py-6 text-xs text-[var(--muted-text)]">
-                  No upcoming calls scheduled with Stephen.
+                  No upcoming calls yet. Book one below.
                 </div>
               ) : (
-                meetings.map((m) => {
+                upcoming.map((m) => {
                   const d = new Date(m.startTime);
                   const formattedTime = d.toLocaleString('en-US', {
                     month: 'short',
@@ -284,23 +317,23 @@ export const MeetingsCalendarPage: React.FC = () => {
                         setSelectedMeeting(m);
                         setIsDetailOpen(true);
                       }}
-                      className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                      className="flex items-start gap-3 p-3.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[var(--primary)]/10 text-[var(--primary-link)] flex items-center justify-center shrink-0">
-                          <Video className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold text-[var(--text)] line-clamp-1">{m.title}</h4>
-                          <p className="text-[11px] text-[var(--muted-text)] flex items-center gap-1.5 mt-0.5">
-                            <Clock className="w-3 h-3" />
-                            {formattedTime}
-                          </p>
+                      <div className="w-9 h-9 rounded-lg bg-[var(--primary-soft)] text-[var(--primary-link)] flex items-center justify-center shrink-0">
+                        <Video className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-semibold text-[var(--text)] line-clamp-2" title={m.title}>{m.title}</h4>
+                        <p className="text-xs text-[var(--muted-text)] flex items-center gap-1.5 mt-1">
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          {formattedTime}
+                        </p>
+                        <div className="mt-2">
+                          <Badge variant={meetingStatusBadge(m).variant} size="sm">
+                            {meetingStatusBadge(m).label}
+                          </Badge>
                         </div>
                       </div>
-                      <Badge variant="success" size="sm">
-                        {m.status}
-                      </Badge>
                     </div>
                   );
                 })
@@ -313,20 +346,22 @@ export const MeetingsCalendarPage: React.FC = () => {
                 onClick={() => setIsBookingOpen(true)}
                 leftIcon={<Video className="w-4 h-4" />}
               >
-                Schedule New Session
+                Book a call
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Calendar Integration</CardTitle>
-              <CardDescription>Cal.com Provider Link</CardDescription>
+              <CardTitle>How booking works</CardTitle>
+              <CardDescription>Scheduling runs on Cal.com</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-xs text-[var(--muted-text)] leading-relaxed">
-                Connect your Google or Outlook calendar to automatically synchronize project deadlines and milestone checkpoints.
-              </p>
+              <ol className="text-xs text-[var(--muted-text)] leading-relaxed list-decimal pl-4 space-y-1">
+                <li>Pick a time that suits you.</li>
+                <li>Stephen confirms it; you get an email with the video link.</li>
+                <li>The call appears here, and you can reschedule or cancel from it.</li>
+              </ol>
               <Button
                 variant="outline"
                 size="sm"
@@ -334,7 +369,7 @@ export const MeetingsCalendarPage: React.FC = () => {
                 rightIcon={<ExternalLink className="w-4 h-4" />}
                 onClick={() => window.open('https://cal.com/oderinde/free', '_blank')}
               >
-                Open Cal.com Booking
+                Open booking page
               </Button>
             </CardContent>
           </Card>
@@ -345,7 +380,7 @@ export const MeetingsCalendarPage: React.FC = () => {
       <CalComEmbedModal
         open={isBookingOpen}
         onOpenChange={setIsBookingOpen}
-        projectId={projectId}
+        projectId={projectId || undefined}
         onBookingSuccess={handleBookingSuccess}
       />
 

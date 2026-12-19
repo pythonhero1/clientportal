@@ -4,6 +4,7 @@ import { AuthenticatedUser } from '../../auth/decorators/current-user.decorator.
 import { UpdateMeetingDto } from '../dto/update-meeting.dto.js';
 import { MeetingStatus } from '@prisma/client';
 import crypto from 'crypto';
+import { getBookingTokenSecret } from '../booking-token-secret.js';
 
 @Injectable()
 export class MeetingsService {
@@ -15,7 +16,15 @@ export class MeetingsService {
    */
   generateBookingToken(projectId: string, user: AuthenticatedUser) {
     const expiresAt = Date.now() + 60 * 60 * 1000; // 1 hour validity
-    const secret = process.env.INTERNAL_SIGNING_SECRET || 'portal-calcom-internal-token-secret';
+    const secret = getBookingTokenSecret();
+    const calUsername = process.env.CALCOM_DEFAULT_USERNAME || 'oderinde';
+    const eventSlug = process.env.CALCOM_DEFAULT_EVENT || 'free';
+
+    if (!secret) {
+      // No signing key available: book without a tracking token; the webhook
+      // then links the booking by the attendee's verified portal email.
+      return { token: null, expiresAt: new Date(expiresAt).toISOString(), calUsername, eventSlug };
+    }
 
     const payload = {
       projectId,
@@ -35,9 +44,16 @@ export class MeetingsService {
     return {
       token,
       expiresAt: new Date(expiresAt).toISOString(),
-      calUsername: process.env.CALCOM_DEFAULT_USERNAME || 'oderinde',
-      eventSlug: process.env.CALCOM_DEFAULT_EVENT || 'free',
+      calUsername,
+      eventSlug,
     };
+  }
+
+  private isAttendee(booking: any, email?: string | null): boolean {
+    if (!email) return false;
+    const target = email.toLowerCase();
+    return Array.isArray(booking?.attendees)
+      && booking.attendees.some((a: any) => typeof a?.email === 'string' && a.email.toLowerCase() === target);
   }
 
   /**
@@ -202,7 +218,9 @@ export class MeetingsService {
    */
   async getProjectMeetings(projectId: string, user: AuthenticatedUser) {
     if (!process.env.DATABASE_URL) {
-      const liveCalBookings = await this.fetchLiveCalComBookings();
+      const liveCalBookings = (await this.fetchLiveCalComBookings()).filter(
+        (b) => user.role === 'Owner' || this.isAttendee(b, user.email),
+      );
       if (liveCalBookings.length > 0) {
         return liveCalBookings.map((b) =>
           this.mapCalComBookingToMeeting(b, projectId, user),
@@ -251,7 +269,11 @@ export class MeetingsService {
       },
     });
 
-    const liveCalBookings = await this.fetchLiveCalComBookings();
+    // Only bookings where this client is an attendee: Stephen's Cal.com account
+    // holds every client's bookings, which must never leak across clients.
+    const liveCalBookings = (await this.fetchLiveCalComBookings()).filter((b) =>
+      user.role === 'Owner' || this.isAttendee(b, user.email),
+    );
     if (liveCalBookings.length > 0) {
       const existingUids = new Set(meetings.map((m) => m.calBookingUid));
       for (const b of liveCalBookings) {
@@ -269,7 +291,9 @@ export class MeetingsService {
    */
   async getClientMeetings(user: AuthenticatedUser) {
     if (!process.env.DATABASE_URL) {
-      const liveCalBookings = await this.fetchLiveCalComBookings();
+      const liveCalBookings = (await this.fetchLiveCalComBookings()).filter((b) =>
+        this.isAttendee(b, user.email),
+      );
       if (liveCalBookings.length > 0) {
         return liveCalBookings.map((b) =>
           this.mapCalComBookingToMeeting(b, 'proj_1', user),
@@ -306,7 +330,11 @@ export class MeetingsService {
       },
     });
 
-    const liveCalBookings = await this.fetchLiveCalComBookings();
+    // Only bookings where this client is an attendee: Stephen's Cal.com account
+    // holds every client's bookings, which must never leak across clients.
+    const liveCalBookings = (await this.fetchLiveCalComBookings()).filter((b) =>
+      this.isAttendee(b, user.email),
+    );
     if (liveCalBookings.length > 0) {
       const existingUids = new Set(meetings.map((m) => m.calBookingUid));
       for (const b of liveCalBookings) {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Dialog } from '../../../components/ui/Dialog';
 import { Button } from '../../../components/ui/Button';
+import { meetingStatusBadge } from '../utils/meeting-events';
 import { Badge } from '../../../components/ui/Badge';
 import type { Meeting } from '../../../services/meetings-api';
 import { Video, Clock, Calendar, ExternalLink, AlertTriangle } from 'lucide-react';
@@ -53,15 +54,8 @@ export const MeetingDetailModal: React.FC<MeetingDetailModalProps> = ({
         <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
           <span className="text-xs text-[var(--muted-text)] font-medium">Session Status</span>
           <Badge
-            variant={
-              meeting.status === 'ACCEPTED'
-                ? 'success'
-                : meeting.status === 'RESCHEDULED'
-                ? 'warning'
-                : 'danger'
-            }
-          >
-            {meeting.status}
+            variant={meetingStatusBadge(meeting).variant}
+          >{meetingStatusBadge(meeting).label}
           </Badge>
         </div>
 

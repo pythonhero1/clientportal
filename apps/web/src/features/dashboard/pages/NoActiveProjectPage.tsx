@@ -11,7 +11,7 @@ const NEXT_STEPS = [
     text: 'Tell Stephen about your goals, audience and timeline.',
   },
   { to: '/messages', icon: MessageSquare, title: 'Send a message', text: 'Ask anything before your project starts.' },
-  { to: '/meetings', icon: CalendarDays, title: 'Book a discovery call', text: 'Talk through the scope together.' },
+  { to: '/meetings?book=1', icon: CalendarDays, title: 'Book a discovery call', text: 'Talk through the scope together.' },
 ];
 
 export const NoActiveProjectPage: React.FC = () => {

@@ -7,7 +7,7 @@ export function useProjectCalendar(projectId?: string) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [date, setDate] = useState<Date>(new Date(2026, 9, 21)); // October 2026 default (target release month)
+  const [date, setDate] = useState<Date>(() => new Date());
   const [activeFilters, setActiveFilters] = useState<Set<CalendarEventType>>(
     new Set(['MEETING', 'MILESTONE', 'INVOICE', 'CHECKPOINT'])
   );
@@ -28,7 +28,11 @@ export function useProjectCalendar(projectId?: string) {
   const currentYear = date.getFullYear();
 
   const loadCalendar = useCallback(async () => {
-    if (!projectId) return;
+    if (!projectId) {
+      setEvents([]);
+      setIsLoading(false);
+      return;
+    }
     try {
       setIsLoading(true);
       setError(null);
@@ -66,7 +70,7 @@ export function useProjectCalendar(projectId?: string) {
   };
 
   const resetToToday = () => {
-    setDate(new Date(2026, 9, 21));
+    setDate(new Date());
   };
 
   const filteredEvents = useMemo(() => {

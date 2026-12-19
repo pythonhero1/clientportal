@@ -191,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Client help card, as the website's call to action */}
       {!isAdmin && !compact && (
         <Link
-          to="/meetings"
+          to="/meetings?book=1"
           onClick={onItemClick}
           className="relative mt-4 block rounded-2xl p-4 text-left overflow-hidden border border-[var(--primary)]/15 bg-[linear-gradient(140deg,#f4f7ff,#ffffff_60%,#f6f2ff)] [[data-theme=dark]_&]:bg-[linear-gradient(140deg,#13213d,#111c31_60%,#1a1a3d)] portal-lift"
         >

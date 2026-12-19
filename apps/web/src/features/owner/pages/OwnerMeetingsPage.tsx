@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
+import { meetingStatusBadge } from '../../meetings/utils/meeting-events';
 import { Badge } from '../../../components/ui/Badge';
 import { Spinner } from '../../../components/ui/Spinner';
 import { useOwnerMeetings } from '../hooks/useOwnerMeetings';
@@ -223,15 +224,8 @@ export const OwnerMeetingsPage: React.FC = () => {
                         <td className="py-3.5 px-3">
                           <Badge
                             size="sm"
-                            variant={
-                              m.status === 'ACCEPTED'
-                                ? 'success'
-                                : m.status === 'RESCHEDULED'
-                                ? 'warning'
-                                : 'danger'
-                            }
-                          >
-                            {m.status}
+                            variant={meetingStatusBadge(m).variant}
+                          >{meetingStatusBadge(m).label}
                           </Badge>
                         </td>
 

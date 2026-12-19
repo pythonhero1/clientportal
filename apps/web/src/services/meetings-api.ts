@@ -25,7 +25,8 @@ export interface Meeting {
 }
 
 export interface BookingTokenResponse {
-  token: string;
+  /** null when the server has no signing key; booking still works, matched by email. */
+  token: string | null;
   expiresAt: string;
   calUsername: string;
   eventSlug: string;
@@ -61,8 +62,11 @@ export async function fetchClientMeetings(): Promise<Meeting[]> {
   }
 }
 
-export async function fetchBookingToken(projectId: string): Promise<BookingTokenResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/projects/${projectId}/meetings/booking-token`, {
+export async function fetchBookingToken(projectId?: string): Promise<BookingTokenResponse> {
+  const url = projectId
+    ? `${API_BASE_URL}/api/projects/${encodeURIComponent(projectId)}/meetings/booking-token`
+    : `${API_BASE_URL}/api/meetings/token`;
+  const res = await fetch(url, {
     method: 'POST',
     headers: getAuthHeaders(),
   });

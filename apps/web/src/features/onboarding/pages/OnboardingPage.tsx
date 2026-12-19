@@ -39,7 +39,7 @@ export const OnboardingPage: React.FC = () => {
     { number: 2, title: 'Project Brief & Questionnaire', status: 'current', desc: 'Fill out design preferences, brand guidelines, and target goals.', link: '/onboarding/questionnaire' },
     { number: 3, title: 'Asset & Drive Access Connection', status: 'pending', desc: 'Connect Google Drive folder with high-res logos and imagery.' },
     { number: 4, title: 'Credential Exchange via Bitwarden Send', status: 'pending', desc: 'Securely share staging or domain credentials without password storage in portal.' },
-    { number: 5, title: 'Discovery & Kickoff Call', status: 'pending', desc: 'Schedule initial alignment session on Cal.com.', link: '/meetings' },
+    { number: 5, title: 'Discovery & Kickoff Call', status: 'pending', desc: 'Schedule initial alignment session on Cal.com.', link: '/meetings?book=1' },
     { number: 6, title: 'Milestone Roadmap Acceptance', status: 'pending', desc: 'Review project timeline, delivery dates, and designated approver.' },
   ];
 

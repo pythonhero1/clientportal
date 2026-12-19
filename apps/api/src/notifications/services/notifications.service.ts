@@ -120,11 +120,10 @@ export class NotificationsService {
       'stephenoderinde@gmail.com'
     ).toLowerCase();
 
-    const owner = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ role: 'Owner' }, { email: adminEmail }],
-      },
-    });
+    // The admin is the account whose email equals ADMIN_EMAIL; fall back to the Owner role.
+    const owner =
+      (await this.prisma.user.findFirst({ where: { email: { equals: adminEmail, mode: 'insensitive' } } })) ??
+      (await this.prisma.user.findFirst({ where: { role: 'Owner' } }));
 
     if (!owner) {
       this.logger.warn('No user with Owner role or admin email found to receive Owner alert.');

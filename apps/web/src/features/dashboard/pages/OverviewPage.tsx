@@ -34,7 +34,7 @@ function greeting(): string {
 const QUICK_ACTIONS = [
   { to: '/messages', label: 'Message Stephen', hint: 'Ask a question or give feedback', icon: MessageSquare },
   { to: '/files', label: 'Review files', hint: 'Approve or comment on deliverables', icon: FileText },
-  { to: '/meetings', label: 'Book a meeting', hint: 'Pick a time that suits you', icon: CalendarDays },
+  { to: '/meetings?book=1', label: 'Book a meeting', hint: 'Pick a time that suits you', icon: CalendarDays },
   { to: '/invoices', label: 'Invoices', hint: 'View and pay statements', icon: Receipt },
 ];
 
