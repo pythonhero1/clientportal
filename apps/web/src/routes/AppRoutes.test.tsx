@@ -67,7 +67,7 @@ describe('AppRoutes Integration Suite (All 18 Screens & Owner Views)', () => {
 
     it('renders /onboarding (Screen 06 Onboarding)', () => {
       renderWithRouter('/onboarding');
-      expect(screen.getAllByText('Client Onboarding')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Getting started')[0]).toBeInTheDocument();
     });
 
     it('renders /projects (Screen 08 Projects & Websites)', () => {
@@ -134,12 +134,12 @@ describe('AppRoutes Integration Suite (All 18 Screens & Owner Views)', () => {
 
     it('renders /admin/clients (Client Approvals)', () => {
       renderWithRouter('/admin/clients');
-      expect(screen.getAllByText('Client Approvals & Invitations')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Clients')[0]).toBeInTheDocument();
     });
 
     it('renders /admin/projects (Project Assignment)', () => {
       renderWithRouter('/admin/projects');
-      expect(screen.getAllByText('Project Creation & Assignment')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Projects')[0]).toBeInTheDocument();
     });
 
     it('renders /admin/files (Deliverables Lifecycle)', () => {

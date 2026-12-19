@@ -26,67 +26,38 @@ export const TopBar: React.FC<TopBarProps> = ({
   const location = useLocation();
   const isAdmin = role === 'Admin' || role === 'Owner';
 
-  const getPageTitle = (pathname: string): string => {
-    switch (pathname) {
-      case '/overview':
-        return 'Dashboard Overview';
-      case '/onboarding':
-        return 'Client Onboarding';
-      case '/projects':
-        return 'Projects & Websites';
-      case '/files':
-        return 'Files & Deliverables';
-      case '/invoices':
-        return 'Invoices & Billing';
-      case '/onboarding/questionnaire':
-        return 'Project Brief Questionnaire';
-      case '/messages':
-        return 'Messages';
-      case '/meetings':
-        return 'Meetings & Project Calendar';
-      case '/notifications':
-        return 'Notifications Center';
-      case '/settings':
-        return 'Account & Security Settings';
-      case '/support':
-        return 'Help Center & Ticket Support';
-      case '/no-project':
-        return 'Overview (No Active Project)';
-      case '/admin':
-      case '/owner':
-        return 'Admin Command Overview';
-      case '/admin/clients':
-      case '/owner/clients':
-        return 'Client Approvals & Invitations';
-      case '/admin/projects':
-      case '/owner/projects':
-        return 'Project Creation & Assignment';
-      case '/admin/files':
-      case '/owner/files':
-        return 'File Review & 90-Day Lifecycle';
-      case '/admin/invoices':
-      case '/owner/invoices':
-        return 'Billing & Invoices';
-      case '/admin/settings/payments':
-        return 'Payment details';
-      case '/admin/support':
-      case '/owner/support':
-        return 'Client Ticket Support Queue';
-      case '/admin/meetings':
-      case '/owner/meetings':
-        return 'Meetings & Schedule';
-      case '/admin/messages':
-      case '/owner/messages':
-        return 'Messages';
-      case '/admin/notifications':
-      case '/owner/notifications':
-        return 'Admin Notification Center';
-      default:
-        if (pathname.startsWith('/projects/')) {
-          return 'Project Workspace';
-        }
-        return 'Client Portal';
-    }
+  const getPageTitle = (rawPath: string): string => {
+    const pathname = rawPath.replace(/\/+$/, '') || '/';
+    const titles: Record<string, string> = {
+      '/overview': 'Overview',
+      '/projects': 'Projects',
+      '/files': 'Files & feedback',
+      '/invoices': 'Invoices',
+      '/proposals': 'Proposals',
+      '/onboarding': 'Getting started',
+      '/onboarding/questionnaire': 'Project questionnaire',
+      '/messages': 'Messages',
+      '/meetings': 'Meetings',
+      '/notifications': 'Notifications',
+      '/settings': 'Profile & security',
+      '/support': 'Help & support',
+      '/no-project': 'Overview',
+      '/admin': 'Overview',
+      '/admin/clients': 'Clients',
+      '/admin/projects': 'Projects',
+      '/admin/files': 'Deliverables',
+      '/admin/invoices': 'Billing & Invoices',
+      '/admin/settings/payments': 'Payment details',
+      '/admin/support': 'Support queue',
+      '/admin/meetings': 'Meetings',
+      '/admin/messages': 'Messages',
+      '/admin/notifications': 'Notifications',
+    };
+    const key = pathname.replace(/^\/owner(?=\/|$)/, '/admin');
+    if (titles[key]) return titles[key];
+    if (key.startsWith('/admin/projects/')) return 'Project';
+    if (pathname.startsWith('/projects/')) return 'Project workspace';
+    return isAdmin ? 'Admin console' : 'Client portal';
   };
 
   const title = getPageTitle(location.pathname);

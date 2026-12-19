@@ -15,6 +15,7 @@ import { CalendarModule } from './calendar/calendar.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { SupportModule } from './support/support.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { ProposalsModule } from './proposals/proposals.module.js';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { SettingsModule } from './settings/settings.module.js';
     NotificationsModule,
     SupportModule,
     SettingsModule,
+    ProposalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

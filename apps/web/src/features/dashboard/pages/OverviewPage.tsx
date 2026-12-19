@@ -17,10 +17,12 @@ import {
   ExternalLink,
   Sparkles,
   Megaphone,
+  FileSignature,
 } from 'lucide-react';
 import { fetchClientOverview } from '../../../services/projects-api';
 import { UpdateBody } from '../../../components/project/ProjectUpdates';
 import { relativeDay } from '../../../services/updates-api';
+import { fetchMyProposals, type Proposal } from '../../../services/proposals-api';
 import { useCurrentUser } from '../../../services/session';
 import { NoActiveProjectPage } from './NoActiveProjectPage';
 import { cn } from '../../../utils/cn';
@@ -45,6 +47,13 @@ export const OverviewPage: React.FC = () => {
   const me = useCurrentUser();
   const [overview, setOverview] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  const [pendingProposal, setPendingProposal] = useState<Proposal | null>(null);
+  useEffect(() => {
+    fetchMyProposals()
+      .then((list) => setPendingProposal(list.find((p) => p.status === 'SENT') ?? null))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetchClientOverview()
@@ -191,6 +200,23 @@ export const OverviewPage: React.FC = () => {
           loading={loading}
         />
       </div>
+
+      {/* A proposal waiting for the client's answer */}
+      {pendingProposal && (
+        <Link
+          to={`/proposals?id=${pendingProposal.id}`}
+          className="flex items-center gap-4 rounded-[var(--radius-card)] border border-[var(--primary)]/30 bg-[var(--primary-soft)] p-4 hover:-translate-y-px transition-transform"
+        >
+          <span className="w-10 h-10 rounded-xl bg-[var(--surface)] text-[var(--primary-link)] flex items-center justify-center shrink-0">
+            <FileSignature className="w-5 h-5" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-sm font-semibold text-[var(--text)]">Your proposal is ready: {pendingProposal.title}</span>
+            <span className="block text-xs text-[var(--muted-text)]">Review what’s included and accept it to get started.</span>
+          </span>
+          <ArrowRight className="w-4 h-4 text-[var(--primary-link)] shrink-0" />
+        </Link>
+      )}
 
       {/* Latest progress update from Stephen */}
       {latestUpdate && (

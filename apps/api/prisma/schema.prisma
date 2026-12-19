@@ -196,6 +196,7 @@ model Project {
   updates             ProjectUpdate[]
   createdAt           DateTime                  @default(now())
   updatedAt           DateTime                  @updatedAt
+  proposals           Proposal[]
 }
 
 model Website {
@@ -804,4 +805,43 @@ model ProjectUpdate {
   updatedAt       DateTime @updatedAt
 
   @@index([projectId, createdAt])
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+}
+
+/// A proposal Stephen sends; the client accepts it by typing their name, which issues the deposit invoice.
+model Proposal {
+  id                String         @id @default(cuid())
+  projectId         String
+  project           Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdById       String
+  status            ProposalStatus @default(DRAFT)
+  title             String
+  summary           String?        @db.Text
+  scope             String?        @db.Text
+  timeline          String?        @db.Text
+  terms             String?        @db.Text
+  /// [{ description, amount }]
+  items             Json           @default("[]")
+  currency          String         @default("USD")
+  total             Decimal        @db.Decimal(12, 2)
+  depositPercent    Int            @default(50)
+  validUntil        DateTime?
+  sentAt            DateTime?
+  respondedAt       DateTime?
+  respondedById     String?
+  acceptedName      String?
+  acceptedIp        String?
+  acceptedUserAgent String?
+  declineReason     String?        @db.Text
+  depositInvoiceId  String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([projectId])
 }

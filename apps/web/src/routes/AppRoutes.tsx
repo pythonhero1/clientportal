@@ -24,6 +24,7 @@ import { FilesFeedbackPage } from '../features/files/pages/FilesFeedbackPage';
 import { InvoicesPage } from '../features/invoices/pages/InvoicesPage';
 import { QuestionnairePage } from '../features/onboarding/pages/QuestionnairePage';
 import { MessagesPage } from '../features/messages/pages/MessagesPage';
+import { ProposalsPage } from '../features/proposals/pages/ProposalsPage';
 import { MeetingsCalendarPage } from '../features/meetings/pages/MeetingsCalendarPage';
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage';
 import { SettingsPage } from '../features/settings/pages/SettingsPage';
@@ -117,6 +118,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/projects/:projectId" element={<ProjectWorkspacePage />} />
         <Route path="/files" element={<FilesFeedbackPage />} />
         <Route path="/invoices" element={<InvoicesPage />} />
+        <Route path="/proposals" element={<ProposalsPage />} />
         <Route path="/messages" element={<MessagesPage />} />
         <Route path="/meetings" element={<MeetingsCalendarPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
