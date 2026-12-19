@@ -136,6 +136,22 @@ describe('CalComWebhookService (unit)', () => {
       expect(upsert.mock.calls[0][0].update.metadata.awaitingConfirmation).toBe(false);
     });
 
+    it('answers a signed Cal.com ping without storing anything', async () => {
+      const upsert = vi.fn();
+      mockPrisma.meeting.upsert = upsert;
+      const body = JSON.stringify({ triggerEvent: 'PING', payload: { type: 'Test', title: 'Test trigger event' } });
+      await expect(service.processWebhook(body, {})).resolves.toEqual({ received: true, ping: true });
+      expect(upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a ping with a wrong signature when a secret is configured', async () => {
+      process.env.CALCOM_WEBHOOK_SECRET = 'right-secret';
+      const body = JSON.stringify({ triggerEvent: 'PING', payload: {} });
+      const bad = crypto.createHmac('sha256', 'wrong-secret').update(body).digest('hex');
+      await expect(service.processWebhook(body, { 'x-cal-signature-256': bad })).rejects.toThrow('Invalid Cal.com webhook signature');
+      delete process.env.CALCOM_WEBHOOK_SECRET;
+    });
+
     it('marks a declined request as rejected', async () => {
       const updateMany = vi.fn().mockResolvedValue({});
       mockPrisma.meeting.updateMany = updateMany;

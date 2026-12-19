@@ -123,6 +123,12 @@ export class CalComWebhookService {
     }
 
     const triggerEvent = payloadJson.triggerEvent || payloadJson.type || 'BOOKING_CREATED';
+
+    // Cal.com's "Ping test" button: the signature was valid, nothing to store.
+    if (triggerEvent === 'PING') {
+      this.logger.log('Cal.com webhook ping received with a valid signature.');
+      return { received: true, ping: true };
+    }
     const data = payloadJson.payload || payloadJson.data || payloadJson;
     const bookingUid = data.uid || String(data.id || '');
 
