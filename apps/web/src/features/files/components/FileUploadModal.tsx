@@ -197,7 +197,7 @@ export const FileUploadModal: React.FC<FileUploadModalProps> = ({
                       onChange={() => setVisibility('INTERNAL')}
                       disabled={isUploading}
                     />
-                    <span>Internal (Staff-only, hidden from Client)</span>
+                    <span>Private (only you can see it)</span>
                   </label>
                 </div>
               </div>

@@ -156,6 +156,35 @@ export async function fetchOnboarding(projectId: string) {
   return res.json();
 }
 
+export interface OnboardingStep {
+  stepKey: string;
+  title: string;
+  description: string;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'AWAITING_REVIEW' | 'COMPLETED';
+  link?: string;
+  actionLabel?: string;
+  canMarkDone?: boolean;
+}
+
+export interface OnboardingProgress {
+  projectId: string;
+  isKickoffApproved: boolean;
+  nextStepKey: string | null;
+  completedCount: number;
+  totalCount: number;
+  steps: OnboardingStep[];
+}
+
+export async function markOnboardingStep(projectId: string, stepKey: string, done: boolean) {
+  const res = await fetch(`${API_BASE_URL}/api/projects/${projectId}/onboarding/steps/${stepKey}`, {
+    method: 'PATCH',
+    headers: { ...(await getFreshAuthHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: done ? 'COMPLETED' : 'NOT_STARTED' }),
+  });
+  if (!res.ok) throw new Error(`Could not update this step (${res.status})`);
+  return res.json();
+}
+
 export async function fetchQuestionnaire(projectId: string) {
   const res = await fetch(`${API_BASE_URL}/api/projects/${projectId}/onboarding/questionnaire`, {
     headers: getAuthHeaders(),

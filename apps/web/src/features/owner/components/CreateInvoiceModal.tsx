@@ -98,7 +98,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-[var(--text)]">Issue New Itemized Invoice</h2>
-              <p className="text-xs text-[var(--muted-text)]">Create draft invoice with decimal-safe calculations</p>
+              <p className="text-xs text-[var(--muted-text)]">Draft an invoice. Clients see it only after you issue it.</p>
             </div>
           </div>
           <button

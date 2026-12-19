@@ -71,7 +71,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       open={open}
       onOpenChange={onOpenChange}
       title="Create Project Group Channel"
-      description="Create a project-scoped group conversation. Cross-client exposure is strictly blocked."
+      description="Start a group conversation for one project. Only people on that project can see it."
     >
       <form onSubmit={handleSubmit} className="space-y-4 my-2">
         <div>

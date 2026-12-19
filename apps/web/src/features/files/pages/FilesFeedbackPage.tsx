@@ -33,7 +33,8 @@ export const FilesFeedbackPage: React.FC = () => {
       .then((projs) => {
         if (projs && projs.length > 0) {
           setProjects(projs);
-          setProjectId(projs[0].id);
+          const wanted = new URLSearchParams(window.location.search).get('projectId');
+          setProjectId(projs.some((p: { id: string }) => p.id === wanted) ? (wanted as string) : projs[0].id);
         }
       })
       .catch(() => {})

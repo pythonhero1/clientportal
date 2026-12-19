@@ -46,7 +46,7 @@ export const MeetingDetailModal: React.FC<MeetingDetailModalProps> = ({
       open={open}
       onOpenChange={onOpenChange}
       title={meeting.title}
-      description="Strategy session details and connection coordinates."
+      description="Call details and how to join."
       className="max-w-lg"
     >
       <div className="space-y-4">

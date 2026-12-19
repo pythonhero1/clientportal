@@ -5,6 +5,8 @@ import {
   addOwnerWebsite,
   addOwnerMilestone,
   approveOwnerKickoff,
+  fetchOnboarding,
+  type OnboardingProgress,
 } from '../../../services/projects-api';
 import {
   Globe,
@@ -13,8 +15,12 @@ import {
   Plus,
   ArrowLeft,
   CheckCircle2,
+  Circle,
   Sparkles,
+  ListChecks,
 } from 'lucide-react';
+
+const pretty = (v?: string) => (v ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ') : '');
 
 export const OwnerProjectDetailPage: React.FC = () => {
   const [data, setData] = useState<any>(null);
@@ -34,6 +40,7 @@ export const OwnerProjectDetailPage: React.FC = () => {
   const [kickoffNotes] = useState('');
   const [kickoffSubmitting, setKickoffSubmitting] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [onboarding, setOnboarding] = useState<OnboardingProgress | null>(null);
 
   const pathParts = window.location.pathname.split('/');
   const projectId = pathParts[3] || 'proj_1';
@@ -49,6 +56,7 @@ export const OwnerProjectDetailPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    if (projectId) fetchOnboarding(projectId).then(setOnboarding).catch(() => setOnboarding(null));
   }, [projectId]);
 
   const handleAddWebsite = async (e: React.FormEvent) => {
@@ -81,14 +89,14 @@ export const OwnerProjectDetailPage: React.FC = () => {
 
 
   const handleKickoffApproval = async () => {
-    if (!window.confirm('Confirm Technical Kickoff for this client engagement? Project status will transition to ACTIVE.')) {
+    if (!window.confirm('Confirm kickoff? The project becomes Active and the client is told work has started.')) {
       return;
     }
 
     setKickoffSubmitting(true);
     try {
       await approveOwnerKickoff(projectId, kickoffNotes || 'Kickoff confirmed by Stephen.');
-      setActionNotice('Technical Kickoff confirmed! Project is now ACTIVE.');
+      setActionNotice('Kickoff confirmed. The project is now active.');
       loadData();
     } catch (err: any) {
       alert(`Kickoff approval failed: ${err.message}`);
@@ -118,7 +126,7 @@ export const OwnerProjectDetailPage: React.FC = () => {
           <div style={breadcrumbRowStyle}>
             <a href="/admin/projects" style={breadcrumbLinkStyle}>
               <ArrowLeft size={14} />
-              <span>Admin Workspace</span>
+              <span>Projects</span>
             </a>
             <span style={{ color: 'var(--muted-text)' }}>/</span>
             <span style={{ color: 'var(--text)', fontWeight: 600 }}>{project.name}</span>
@@ -137,12 +145,12 @@ export const OwnerProjectDetailPage: React.FC = () => {
               <div style={tagRowStyle}>
                 <span style={badgeStyle}>
                   <ShieldCheck size={12} style={{ marginRight: '4px' }} />
-                  OWNER PROJECT CONTROL
+                  PROJECT
                 </span>
-                <span style={statusBadgeStyle(project.status)}>{project.status}</span>
+                <span style={statusBadgeStyle(project.status)}>{pretty(project.status)}</span>
               </div>
               <h1 style={titleStyle}>{project.name}</h1>
-              <p style={subtitleStyle}>{project.description || 'Client engagement management.'}</p>
+              <p style={subtitleStyle}>{project.description || 'No description yet.'}</p>
             </div>
 
             {/* Kickoff Approval Button */}
@@ -154,13 +162,13 @@ export const OwnerProjectDetailPage: React.FC = () => {
                   style={kickoffBtnStyle}
                 >
                   <Sparkles size={16} />
-                  <span>{kickoffSubmitting ? 'Confirming...' : 'Approve Technical Kickoff'}</span>
+                  <span>{kickoffSubmitting ? 'Confirming…' : 'Confirm kickoff'}</span>
                 </button>
               </div>
             ) : (
               <div style={kickoffConfirmedBadgeStyle}>
                 <CheckCircle2 size={16} />
-                <span>Kickoff Active & Confirmed</span>
+                <span>Kickoff confirmed</span>
               </div>
             )}
           </div>
@@ -187,7 +195,7 @@ export const OwnerProjectDetailPage: React.FC = () => {
                       <div key={w.id} style={listItemStyle}>
                         <div>
                           <strong>{w.name}</strong>
-                          <span style={envMiniPill(w.environment)}>{w.environment}</span>
+                          <span style={envMiniPill(w.environment)}>{pretty(w.environment)}</span>
                           <a href={w.url} target="_blank" rel="noopener noreferrer" style={urlLinkStyle}>
                             {w.url}
                           </a>
@@ -196,7 +204,7 @@ export const OwnerProjectDetailPage: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <p style={emptyTextStyle}>No website environments linked yet.</p>
+                  <p style={emptyTextStyle}>No websites added yet.</p>
                 )}
               </div>
             </div>
@@ -221,18 +229,45 @@ export const OwnerProjectDetailPage: React.FC = () => {
                       <div key={m.id || idx} style={listItemStyle}>
                         <div>
                           <strong>{idx + 1}. {m.title}</strong>
-                          <span style={milestoneStatusMiniPill(m.status)}>{m.status}</span>
+                          <span style={milestoneStatusMiniPill(m.status)}>{pretty(m.status)}</span>
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p style={emptyTextStyle}>No milestones configured.</p>
+                  <p style={emptyTextStyle}>No milestones yet.</p>
                 )}
               </div>
             </div>
 
-            {/* 3. Shared files & links */}
+            {/* 3. Client onboarding */}
+            {onboarding && (
+              <div style={{ ...cardStyle, gridColumn: '1 / -1' }}>
+                <div style={cardHeaderStyle}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <ListChecks size={18} color="var(--primary-link)" />
+                    <h3 style={cardTitleStyle}>
+                      Client onboarding ({onboarding.completedCount}/{onboarding.totalCount})
+                    </h3>
+                  </div>
+                </div>
+                <ul className="grid gap-2 p-4 sm:grid-cols-2 sm:grid-rows-4 sm:grid-flow-col">
+                  {onboarding.steps.map((step) => (
+                    <li key={step.stepKey} className="flex items-center gap-2 text-sm">
+                      {step.status === 'COMPLETED' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--success-text)]" />
+                      ) : (
+                        <Circle className="w-4 h-4 shrink-0 text-[var(--muted-text)] opacity-50" />
+                      )}
+                      <span className={step.status === 'COMPLETED' ? 'text-[var(--muted-text)]' : 'text-[var(--text)]'}>{step.title}</span>
+                      {step.status === 'IN_PROGRESS' && <span className="text-xs text-[var(--warning-text)]">· in progress</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* 4. Shared files & links */}
             <div style={{ gridColumn: '1 / -1' }}>
               <ProjectLinks projectId={projectId} admin title="Files & links" description="Links you and the client shared for this project (Google Drive, Dropbox, OneDrive, …)." />
             </div>
@@ -430,11 +465,11 @@ const kickoffBoxStyle: React.CSSProperties = {
 };
 
 const kickoffBtnStyle: React.CSSProperties = {
-  backgroundColor: '#10B981',
+  backgroundImage: 'var(--grad-btn)',
   color: '#FFFFFF',
   border: 'none',
-  padding: '0.85rem 1.5rem',
-  borderRadius: '8px',
+  padding: '0.8rem 1.4rem',
+  borderRadius: '999px',
   fontSize: '0.875rem',
   fontWeight: 600,
   cursor: 'pointer',

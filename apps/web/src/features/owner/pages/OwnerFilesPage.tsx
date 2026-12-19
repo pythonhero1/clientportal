@@ -112,14 +112,14 @@ export const OwnerFilesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Lifecycle Policy Notice */}
+      {/* Deletion policy */}
       <Card className="border border-[var(--border)] bg-[var(--surface-raised)]/60 p-4">
         <div className="flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-[var(--primary)] shrink-0 mt-0.5" />
           <div className="text-xs space-y-1">
-            <h4 className="font-bold text-[var(--text)]">Authoritative Retention & Deletion Rules (D-8)</h4>
+            <h4 className="font-bold text-[var(--text)]">How deleted files work</h4>
             <p className="text-[var(--muted-text)]">
-              Archived files are preserved indefinitely without automatic purge. Soft-deleted files maintain a strict 90-day recovery window. Once expired, files enter restricted post-window state pending explicit Owner authorization for permanent destruction. All deletion/restoration alerts route exclusively to the Owner.
+              Archived files are kept until you remove them. Deleted files can be restored for 90 days. After that they move to “Expired” and are only removed for good when you confirm it.
             </p>
           </div>
         </div>
@@ -130,8 +130,8 @@ export const OwnerFilesPage: React.FC = () => {
         {[
           { key: 'ACTIVE', label: `Active (${activeFiles.length})` },
           { key: 'ARCHIVED', label: `Archived (${archivedFiles.length})` },
-          { key: 'SOFT_DELETED', label: `Soft-Deleted (${softDeletedFiles.length})` },
-          { key: 'RESTRICTED', label: `Restricted Post-Window (${restrictedFiles.length})` },
+          { key: 'SOFT_DELETED', label: `Deleted (${softDeletedFiles.length})` },
+          { key: 'RESTRICTED', label: `Expired (${restrictedFiles.length})` },
         ].map((tab) => (
           <button
             key={tab.key}

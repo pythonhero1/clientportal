@@ -72,12 +72,12 @@ describe('OwnerFilesPage (Deliverables Lifecycle Surface)', () => {
 
     expect(screen.getByText('Deliverables & Lifecycle Management')).toBeInTheDocument();
     expect(screen.getByText('Owner Surface')).toBeInTheDocument();
-    expect(screen.getByText('Authoritative Retention & Deletion Rules (D-8)')).toBeInTheDocument();
+    expect(screen.getByText('How deleted files work')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText(/Active \(1\)/)).toBeInTheDocument();
       expect(screen.getByText(/Archived \(1\)/)).toBeInTheDocument();
-      expect(screen.getByText(/Soft-Deleted \(1\)/)).toBeInTheDocument();
+      expect(screen.getByText(/Deleted \(1\)/)).toBeInTheDocument();
       expect(screen.getByText('Brand Guidelines Complete')).toBeInTheDocument();
     });
   });
@@ -86,10 +86,10 @@ describe('OwnerFilesPage (Deliverables Lifecycle Surface)', () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText(/Soft-Deleted \(1\)/)).toBeInTheDocument();
+      expect(screen.getByText(/Deleted \(1\)/)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText(/Soft-Deleted \(1\)/));
+    fireEvent.click(screen.getByText(/Deleted \(1\)/));
 
     await waitFor(() => {
       expect(screen.getByText('Temporary Assets')).toBeInTheDocument();
@@ -105,7 +105,7 @@ describe('OwnerFilesPage (Deliverables Lifecycle Surface)', () => {
     renderPage();
 
     await waitFor(() => {
-      fireEvent.click(screen.getByText(/Soft-Deleted \(1\)/));
+      fireEvent.click(screen.getByText(/Deleted \(1\)/));
     });
 
     const restoreBtn = await screen.findByText('Restore File');
@@ -122,7 +122,7 @@ describe('OwnerFilesPage (Deliverables Lifecycle Surface)', () => {
     renderPage();
 
     await waitFor(() => {
-      fireEvent.click(screen.getByText(/Soft-Deleted \(1\)/));
+      fireEvent.click(screen.getByText(/Deleted \(1\)/));
     });
 
     const purgeBtn = await screen.findByText('Permanent Purge');

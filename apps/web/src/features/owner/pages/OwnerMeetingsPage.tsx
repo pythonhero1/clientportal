@@ -158,8 +158,8 @@ export const OwnerMeetingsPage: React.FC = () => {
       {/* Meetings Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Synchronized Cal.com Bookings</CardTitle>
-          <CardDescription>Verified provider events with attendee identity mapping.</CardDescription>
+          <CardTitle>Booked calls</CardTitle>
+          <CardDescription>Calls clients book through Cal.com appear here automatically.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -168,17 +168,17 @@ export const OwnerMeetingsPage: React.FC = () => {
             </div>
           ) : meetings.length === 0 ? (
             <div className="text-center py-12 text-xs text-[var(--muted-text)]">
-              No meetings found matching your filter criteria.
+              No calls match this filter.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-[var(--muted-text)] font-semibold">
-                    <th className="py-3 px-3">Session Title</th>
-                    <th className="py-3 px-3">Client / Attendee</th>
+                    <th className="py-3 px-3">Call</th>
+                    <th className="py-3 px-3">Client</th>
                     <th className="py-3 px-3">Project</th>
-                    <th className="py-3 px-3">Scheduled Time (Lagos)</th>
+                    <th className="py-3 px-3">When (Lagos time)</th>
                     <th className="py-3 px-3">Status</th>
                     <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
@@ -199,8 +199,7 @@ export const OwnerMeetingsPage: React.FC = () => {
                       <tr key={m.id} className="hover:bg-[var(--surface-raised)] transition-colors">
                         <td className="py-3.5 px-3">
                           <p className="font-bold text-[var(--text)]">{m.title}</p>
-                          <p className="text-[11px] text-[var(--muted-text)] font-mono">UID: {m.calBookingUid}</p>
-                        </td>
+                                                  </td>
 
                         <td className="py-3.5 px-3">
                           <p className="font-medium text-[var(--text)]">{m.client?.name || 'Guest Client'}</p>

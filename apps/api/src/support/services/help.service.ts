@@ -2,15 +2,50 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  Logger,
+  OnApplicationBootstrap,
 } from '@nestjs/common';
+import { DEFAULT_HELP } from '../content/default-help.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateHelpCategoryDto } from '../dto/create-help-category.dto.js';
 import { CreateHelpArticleDto } from '../dto/create-help-article.dto.js';
 import { UpdateHelpArticleDto } from '../dto/update-help-article.dto.js';
 
 @Injectable()
-export class HelpService {
+export class HelpService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(HelpService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  async onApplicationBootstrap() {
+    if (!process.env.DATABASE_URL || process.env.NODE_ENV === 'test') return;
+    await this.addStarterArticles().catch((err) => this.logger.warn(`Starter help articles not added: ${err?.message || err}`));
+  }
+
+  /** Adds the starter help articles once. A marker setting stops them coming back after Stephen deletes them. */
+  async addStarterArticles() {
+    const marker = 'help.starterArticlesAdded';
+    if (await this.prisma.portalSetting.findUnique({ where: { key: marker } })) return false;
+    await this.prisma.$transaction(async (tx) => {
+      for (const [ci, cat] of DEFAULT_HELP.entries()) {
+        const category = await tx.helpCategory.upsert({
+          where: { slug: cat.slug },
+          update: {},
+          create: { name: cat.name, slug: cat.slug, description: cat.description, orderIndex: ci },
+        });
+        for (const [ai, a] of cat.articles.entries()) {
+          await tx.helpArticle.upsert({
+            where: { slug: a.slug },
+            update: {},
+            create: { ...a, categoryId: category.id, orderIndex: ai, isPublished: true, publishedAt: new Date() },
+          });
+        }
+      }
+      await tx.portalSetting.create({ data: { key: marker, value: { at: new Date().toISOString() } } });
+    });
+    this.logger.log('Added starter help articles.');
+    return true;
+  }
 
   async getCategories(includeUnpublished: boolean = false) {
     if (!process.env.DATABASE_URL) {

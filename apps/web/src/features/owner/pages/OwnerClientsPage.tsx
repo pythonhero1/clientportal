@@ -305,7 +305,7 @@ export const OwnerClientsPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Registration Approval Queue</CardTitle>
-              <CardDescription>Accounts waiting for Administrator activation</CardDescription>
+              <CardDescription>New sign-ups waiting for your approval</CardDescription>
             </div>
             <Badge variant={pendingApprovals.length > 0 ? 'warning' : 'neutral'} size="sm" dot={pendingApprovals.length > 0}>
               {pendingApprovals.length} Pending
@@ -317,7 +317,7 @@ export const OwnerClientsPage: React.FC = () => {
             <p className="text-sm text-[var(--muted-text)] py-4 text-center">Checking approval queue...</p>
           ) : pendingApprovals.length === 0 ? (
             <div className="py-6 text-center border border-dashed border-[var(--border)] rounded-xl">
-              <p className="text-sm font-medium text-[var(--text)]">No client registrations pending approval</p>
+              <p className="text-sm font-medium text-[var(--text)]">No sign-ups waiting for approval</p>
               <p className="text-xs text-[var(--muted-text)] mt-1">
                 New signups requiring authorization will appear here for review.
               </p>

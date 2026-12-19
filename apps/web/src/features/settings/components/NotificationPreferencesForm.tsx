@@ -100,35 +100,35 @@ export const NotificationPreferencesForm: React.FC = () => {
 
           <Switch
             label="New files and feedback"
-            description="Receive alerts when new designs are uploaded or feedback is requested."
+            description="When a file or link is shared on your project."
             checked={preferences.inAppDeliverables}
             onCheckedChange={(val) => handleToggle('inAppDeliverables', val)}
           />
 
           <Switch
             label="Messages"
-            description="Receive notifications for new messages in conversation channels."
+            description="When you get a new message."
             checked={preferences.inAppMessages}
             onCheckedChange={(val) => handleToggle('inAppMessages', val)}
           />
 
           <Switch
             label="Invoices and payments"
-            description="Receive notices when new invoices are issued or payments confirmed."
+            description="When an invoice is issued or a payment is confirmed."
             checked={preferences.inAppInvoices}
             onCheckedChange={(val) => handleToggle('inAppInvoices', val)}
           />
 
           <Switch
             label="Milestones and meetings"
-            description="Get notified when milestone statuses change or meetings are scheduled."
+            description="When project progress changes or a call is booked."
             checked={preferences.inAppMilestones}
             onCheckedChange={(val) => handleToggle('inAppMilestones', val)}
           />
 
           <Switch
             label="Support replies"
-            description="Receive notices when Stephen replies to your assistance tickets."
+            description="When Stephen replies to your support request."
             checked={preferences.inAppSupport}
             onCheckedChange={(val) => handleToggle('inAppSupport', val)}
           />
@@ -204,29 +204,29 @@ export const NotificationPreferencesForm: React.FC = () => {
           {preferences.pushEnabled && (
             <div className="pl-4 border-l-2 border-[var(--border)] space-y-3 pt-1">
               <Switch
-                label="Push on Deliverables"
-                description="Instant browser alert on file review requests."
+                label="Files and feedback"
+                description="When a file or link is shared."
                 checked={preferences.pushDeliverables}
                 onCheckedChange={(val) => handleToggle('pushDeliverables', val)}
               />
 
               <Switch
-                label="Push on Messages"
-                description="Instant browser alert for incoming portal messages."
+                label="Messages"
+                description="When you get a new message."
                 checked={preferences.pushMessages}
                 onCheckedChange={(val) => handleToggle('pushMessages', val)}
               />
 
               <Switch
-                label="Push on Invoices"
-                description="Instant browser alert when billing invoices are issued."
+                label="Invoices"
+                description="When an invoice is issued."
                 checked={preferences.pushInvoices}
                 onCheckedChange={(val) => handleToggle('pushInvoices', val)}
               />
 
               <Switch
-                label="Push on Support Replies"
-                description="Instant browser alert when Stephen replies to your ticket."
+                label="Support replies"
+                description="When Stephen replies to your support request."
                 checked={preferences.pushSupport}
                 onCheckedChange={(val) => handleToggle('pushSupport', val)}
               />
