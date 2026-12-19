@@ -5,6 +5,18 @@ import { ThemeProvider } from '../../../contexts/ThemeContext';
 import { ToastProvider } from '../../../contexts/ToastContext';
 import { filesApi } from '../../../services/files-api';
 
+vi.mock('../../../services/projects-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/projects-api')>()),
+  fetchProjects: vi.fn().mockResolvedValue([{ id: 'proj_1', name: 'Website' }]),
+}));
+
+vi.mock('../../../services/links-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../services/links-api')>()),
+  fetchProjectLinks: vi.fn().mockResolvedValue([
+    { id: 'l1', projectId: 'proj_1', title: 'Logo pack', driveUrl: 'https://www.dropbox.com/s/x', category: 'BRAND_GUIDELINES', provider: 'Dropbox', createdAt: '2026-12-01T00:00:00.000Z' },
+  ]),
+}));
+
 vi.mock('../../../services/files-api', () => ({
   filesApi: {
     listFiles: vi.fn(),
@@ -91,7 +103,10 @@ describe('FilesFeedbackPage (Screen 10)', () => {
     renderPage();
 
     expect(screen.getByText('Files & Deliverables')).toBeInTheDocument();
-    expect(screen.getByText('Screen 10')).toBeInTheDocument();
+    // Client files are shared as links from their own drive.
+    expect(await screen.findByText('Logo pack')).toBeInTheDocument();
+    expect(screen.getByText('Dropbox')).toBeInTheDocument();
+    expect(screen.queryByText('Upload Material')).not.toBeInTheDocument();
     expect(screen.getByText('All Files')).toBeInTheDocument();
     expect(screen.getByText('Design Files')).toBeInTheDocument();
 

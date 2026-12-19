@@ -1,9 +1,11 @@
+import { CreateDriveDocumentDto } from './dto/create-drive-document.dto.js';
 import {
   Controller,
   Get,
   Post,
   Put,
   Patch,
+  Delete,
   Param,
   Body,
   UseGuards,
@@ -90,6 +92,27 @@ export class ProjectsController {
   @UseGuards(ProjectAccessGuard)
   async getDocuments(@Param('projectId') projectId: string) {
     return this.documentsService.getDocumentsForProject(projectId);
+  }
+
+  /** Clients share their own project files as links (Google Drive, Dropbox, ...). */
+  @Post('projects/:projectId/documents')
+  @UseGuards(ProjectAccessGuard)
+  async addDocument(
+    @Param('projectId') projectId: string,
+    @Body() dto: CreateDriveDocumentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.documentsService.createDocument(projectId, dto, user);
+  }
+
+  @Delete('projects/:projectId/documents/:documentId')
+  @UseGuards(ProjectAccessGuard)
+  async deleteDocument(
+    @Param('projectId') projectId: string,
+    @Param('documentId') documentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.documentsService.deleteDocument(projectId, documentId, user);
   }
 
   @Get('projects/:projectId/onboarding')

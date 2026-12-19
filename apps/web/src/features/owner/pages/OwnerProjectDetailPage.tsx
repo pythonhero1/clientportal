@@ -1,15 +1,14 @@
+import { ProjectLinks } from '../../../components/project/ProjectLinks';
 import React, { useState, useEffect } from 'react';
 import {
   fetchProjectWorkspace,
   addOwnerWebsite,
   addOwnerMilestone,
-  addOwnerDocument,
   approveOwnerKickoff,
 } from '../../../services/projects-api';
 import {
   Globe,
   Clock,
-  FileText,
   ShieldCheck,
   Plus,
   ArrowLeft,
@@ -31,10 +30,6 @@ export const OwnerProjectDetailPage: React.FC = () => {
   const [msTitle, setMsTitle] = useState('');
   const [msDesc, setMsDesc] = useState('');
 
-  const [showDocModal, setShowDocModal] = useState(false);
-  const [docTitle, setDocTitle] = useState('');
-  const [docUrl, setDocUrl] = useState('');
-  const [docCat, setDocCat] = useState('BRIEF');
 
   const [kickoffNotes] = useState('');
   const [kickoffSubmitting, setKickoffSubmitting] = useState(false);
@@ -84,19 +79,6 @@ export const OwnerProjectDetailPage: React.FC = () => {
     }
   };
 
-  const handleAddDocument = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await addOwnerDocument(projectId, { title: docTitle, driveUrl: docUrl, category: docCat });
-      setShowDocModal(false);
-      setDocTitle('');
-      setDocUrl('');
-      setActionNotice('Drive document linked.');
-      loadData();
-    } catch (err: any) {
-      alert(`Add document failed: ${err.message}`);
-    }
-  };
 
   const handleKickoffApproval = async () => {
     if (!window.confirm('Confirm Technical Kickoff for this client engagement? Project status will transition to ACTIVE.')) {
@@ -125,7 +107,7 @@ export const OwnerProjectDetailPage: React.FC = () => {
     );
   }
 
-  const { project, websites, milestones, documents } = data;
+  const { project, websites, milestones } = data;
   const isKickoffActive = project.status === 'ACTIVE';
 
   return (
@@ -250,38 +232,9 @@ export const OwnerProjectDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. Google Drive Documents */}
-            <div style={cardStyle}>
-              <div style={cardHeaderStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <FileText size={18} color="var(--primary-link)" />
-                  <h3 style={cardTitleStyle}>Drive Documents ({documents?.length || 0})</h3>
-                </div>
-                <button onClick={() => setShowDocModal(true)} style={addSmallBtnStyle}>
-                  <Plus size={13} />
-                  <span>Add Drive Link</span>
-                </button>
-              </div>
-
-              <div style={{ padding: '1rem' }}>
-                {documents && documents.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {documents.map((d: any) => (
-                      <div key={d.id} style={listItemStyle}>
-                        <div>
-                          <strong>{d.title}</strong>
-                          <span style={categoryMiniPill}>{d.category}</span>
-                          <a href={d.driveUrl} target="_blank" rel="noopener noreferrer" style={urlLinkStyle}>
-                            Open in Drive
-                          </a>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p style={emptyTextStyle}>No Drive document links attached.</p>
-                )}
-              </div>
+            {/* 3. Shared files & links */}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <ProjectLinks projectId={projectId} admin title="Files & links" description="Links you and the client shared for this project (Google Drive, Dropbox, OneDrive, …)." />
             </div>
           </div>
         </div>
@@ -369,53 +322,6 @@ export const OwnerProjectDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Add Drive Document Modal */}
-      {showDocModal && (
-        <div style={modalBackdropStyle}>
-          <div style={modalCardStyle}>
-            <div style={modalHeaderStyle}>
-              <h3 style={{ margin: 0, color: 'var(--text)' }}>Add Google Drive Document</h3>
-              <button onClick={() => setShowDocModal(false)} style={closeBtnStyle}>&times;</button>
-            </div>
-            <form onSubmit={handleAddDocument} style={{ padding: '1.5rem' }}>
-              <div style={fieldStyle}>
-                <label style={labelStyle}>Document Title</label>
-                <input
-                  type="text"
-                  required
-                  value={docTitle}
-                  onChange={(e) => setDocTitle(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-              <div style={fieldStyle}>
-                <label style={labelStyle}>Google Drive URL (docs.google.com or drive.google.com)</label>
-                <input
-                  type="url"
-                  required
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  style={inputStyle}
-                />
-              </div>
-              <div style={fieldStyle}>
-                <label style={labelStyle}>Category</label>
-                <select value={docCat} onChange={(e) => setDocCat(e.target.value)} style={selectStyle}>
-                  <option value="BRIEF">BRIEF</option>
-                  <option value="SPECIFICATION">SPECIFICATION</option>
-                  <option value="BRAND_GUIDELINES">BRAND_GUIDELINES</option>
-                  <option value="CONTRACT">CONTRACT</option>
-                  <option value="OTHER">OTHER</option>
-                </select>
-              </div>
-              <div style={modalFooterStyle}>
-                <button type="button" onClick={() => setShowDocModal(false)} style={cancelBtnStyle}>Cancel</button>
-                <button type="submit" style={saveBtnStyle}>Link Document</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -619,15 +525,6 @@ const milestoneStatusMiniPill = (status: string): React.CSSProperties => ({
   marginLeft: '6px',
 });
 
-const categoryMiniPill: React.CSSProperties = {
-  fontSize: '9px',
-  fontWeight: 700,
-  color: 'var(--muted-text)',
-  backgroundColor: 'var(--surface)',
-  padding: '1px 5px',
-  borderRadius: '3px',
-  marginLeft: '6px',
-};
 
 const urlLinkStyle: React.CSSProperties = {
   display: 'block',

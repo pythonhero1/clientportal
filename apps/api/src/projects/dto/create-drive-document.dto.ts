@@ -1,23 +1,28 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum, Matches } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEnum, MaxLength } from 'class-validator';
 
 export enum DriveDocumentCategoryDto {
   BRIEF = 'BRIEF',
   SPECIFICATION = 'SPECIFICATION',
   BRAND_GUIDELINES = 'BRAND_GUIDELINES',
   CONTRACT = 'CONTRACT',
+  CONTENT = 'CONTENT',
+  MEDIA = 'MEDIA',
+  DESIGN = 'DESIGN',
+  DELIVERABLE = 'DELIVERABLE',
   OTHER = 'OTHER',
 }
 
+/** A shared link to project files on Google Drive, Dropbox, OneDrive, WeTransfer, etc. */
 export class CreateDriveDocumentDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(160)
   title!: string;
 
+  /** Validated further by the service (https only, no embedded credentials). */
   @IsString()
   @IsNotEmpty()
-  @Matches(/^https:\/\/(drive|docs)\.google\.com\/.+/, {
-    message: 'driveUrl must be a secure Google Drive or Google Docs URL starting with https://drive.google.com/ or https://docs.google.com/',
-  })
+  @MaxLength(2000)
   driveUrl!: string;
 
   @IsEnum(DriveDocumentCategoryDto)
@@ -26,5 +31,6 @@ export class CreateDriveDocumentDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(500)
   sharedStatusNote?: string;
 }

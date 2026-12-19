@@ -1,10 +1,11 @@
+import { ProjectLinks } from '../../../components/project/ProjectLinks';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
+import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Tabs } from '../../../components/ui/Tabs';
-import { FileText, ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { fetchProjectWorkspace } from '../../../services/projects-api';
 
 export const ProjectWorkspacePage: React.FC = () => {
@@ -21,7 +22,6 @@ export const ProjectWorkspacePage: React.FC = () => {
 
   const project = workspace?.project;
   const milestones = workspace?.milestones || project?.milestones || [];
-  const documents = workspace?.documents || project?.documents || [];
 
   const overviewTab = (
     <div className="space-y-6 text-left">
@@ -59,38 +59,7 @@ export const ProjectWorkspacePage: React.FC = () => {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Connected Google Drive Documents</CardTitle>
-          <CardDescription>Official materials linked to this project scope</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {documents.length > 0 ? (
-            documents.map((doc: any) => (
-              <a
-                key={doc.id}
-                href={doc.driveUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between p-3 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] hover:bg-[var(--inset-surface)] transition-colors group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <FileText className="w-4 h-4 text-[var(--primary-link)]" />
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--text)]">{doc.title}</p>
-                    <p className="text-xs text-[var(--muted-text)]">Drive link • Recipient access verified</p>
-                  </div>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-[var(--muted-text)] group-hover:text-[var(--text)]" />
-              </a>
-            ))
-          ) : (
-            <div className="p-4 text-center border border-dashed border-[var(--border)] rounded-lg">
-              <p className="text-xs text-[var(--muted-text)]">No Drive documents linked to this project yet.</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {projectId && <ProjectLinks projectId={projectId} />}
     </div>
   );
 

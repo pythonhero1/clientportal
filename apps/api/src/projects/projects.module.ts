@@ -9,9 +9,10 @@ import { OnboardingService } from './services/onboarding.service.js';
 import { QuestionnaireService } from './services/questionnaire.service.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  imports: [PrismaModule, AuthModule, NotificationsModule],
   controllers: [ProjectsController, OwnerProjectsController],
   providers: [
     ProjectsService,

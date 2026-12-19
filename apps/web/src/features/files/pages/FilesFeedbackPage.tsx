@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { ProjectLinks } from '../../../components/project/ProjectLinks';
 import { useFiles } from '../hooks/useFiles';
 import { FileDeliverableCard } from '../components/FileDeliverableCard';
 import { FileUploadModal } from '../components/FileUploadModal';
 import { fetchProjects } from '../../../services/projects-api';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
-import { UploadCloud, FolderOpen, Search, RefreshCw, ShieldCheck } from 'lucide-react';
+import { FolderOpen, Search, RefreshCw } from 'lucide-react';
 
 const CATEGORY_TABS = [
   { key: '', label: 'All Files' },
@@ -20,7 +21,8 @@ const CATEGORY_TABS = [
 
 export const FilesFeedbackPage: React.FC = () => {
   // Use active project ID (or default client project)
-  const [projectId, setProjectId] = useState<string>('proj_1');
+  const [projectId, setProjectId] = useState<string>('');
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState<boolean>(false);
@@ -34,7 +36,8 @@ export const FilesFeedbackPage: React.FC = () => {
           setProjectId(projs[0].id);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setProjectsLoaded(true));
   }, []);
 
   // Approver status derived from session / designated approver authority
@@ -69,17 +72,14 @@ export const FilesFeedbackPage: React.FC = () => {
       {/* Header section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div>
             <p className="portal-pill mb-3">Workspace</p>
             <h1 className="text-[1.75rem] md:text-[2.125rem] font-semibold leading-[1.1] tracking-tight text-[var(--text)]">
               Files & Deliverables
             </h1>
-            <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-[var(--primary)]/10 text-[var(--primary)] border border-[var(--primary)]/20">
-              Screen 10
-            </span>
           </div>
           <p className="text-sm text-[var(--muted-text)] mt-1">
-            Review immutable deliverable versions, submit targeted feedback, and verify authorized milestone sign-offs.
+            Share your project files as links, and review the work Stephen delivers.
           </p>
         </div>
 
@@ -103,29 +103,25 @@ export const FilesFeedbackPage: React.FC = () => {
           >
             Refresh
           </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsUploadModalOpen(true)}
-            leftIcon={<UploadCloud className="w-4 h-4" />}
-          >
-            Upload Material
-          </Button>
         </div>
       </div>
 
-      {/* Approver Status Notice */}
-      {isDesignatedApprover && (
-        <div className="p-3.5 rounded-xl bg-[var(--surface-raised)] border border-[var(--border)] flex items-center gap-3">
-          <ShieldCheck className="w-5 h-5 text-[var(--primary)] shrink-0" />
-          <div className="text-xs">
-            <span className="font-bold text-[var(--text)]">Designated Approver Authorization:</span>{' '}
-            <span className="text-[var(--muted-text)]">
-              You are authorized to review and grant deliverable sign-offs for this project.
-            </span>
-          </div>
-        </div>
-      )}
+      {projectsLoaded && !projectId ? (
+        <Card className="p-12 text-center">
+          <FolderOpen className="w-10 h-10 mx-auto text-[var(--muted-text)] mb-3" />
+          <h3 className="text-base font-semibold text-[var(--text)]">Your project isn’t set up yet</h3>
+          <p className="text-xs text-[var(--muted-text)] mt-1 max-w-sm mx-auto">
+            Once Stephen opens your project, you can share files here and review deliverables.
+          </p>
+        </Card>
+      ) : (
+      <>
+      {projectId && <ProjectLinks projectId={projectId} />}
+
+      <div className="pt-2">
+        <h2 className="text-base font-semibold text-[var(--text)]">Deliverables from Stephen</h2>
+        <p className="text-xs text-[var(--muted-text)] mt-0.5">Review each version, leave feedback, or approve it.</p>
+      </div>
 
       {/* Filter Tabs and Search Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-2">
@@ -180,23 +176,14 @@ export const FilesFeedbackPage: React.FC = () => {
       ) : filteredFiles.length === 0 ? (
         <Card className="p-12 text-center bg-[var(--surface)] border border-[var(--border)] rounded-2xl">
           <FolderOpen className="w-12 h-12 mx-auto text-[var(--muted-text)] mb-3" />
-          <h3 className="text-base font-bold text-[var(--text)]">No Deliverables Found</h3>
+          <h3 className="text-base font-bold text-[var(--text)]">Nothing to review yet</h3>
           <p className="text-xs text-[var(--muted-text)] mt-1 max-w-sm mx-auto">
             {searchQuery
               ? `No files match your search "${searchQuery}".`
               : selectedCategory
               ? `No files available in category "${selectedCategory.replace('_', ' ')}".`
-              : 'No project files or deliverable versions have been submitted yet.'}
+              : 'When Stephen shares work for your review, it will appear here.'}
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsUploadModalOpen(true)}
-            className="mt-4"
-            leftIcon={<UploadCloud className="w-4 h-4" />}
-          >
-            Upload First File
-          </Button>
         </Card>
       ) : (
         <div className="space-y-4">
@@ -212,6 +199,9 @@ export const FilesFeedbackPage: React.FC = () => {
             />
           ))}
         </div>
+      )}
+
+      </>
       )}
 
       {/* Upload Modal */}

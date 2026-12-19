@@ -128,15 +128,16 @@ export class OwnerProjectsController {
     @Body() dto: CreateDriveDocumentDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.documentsService.createDocument(projectId, dto, user.id);
+    return this.documentsService.createDocument(projectId, dto, user);
   }
 
   @Delete(':projectId/documents/:documentId')
   async deleteDocument(
     @Param('projectId') projectId: string,
     @Param('documentId') documentId: string,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.documentsService.deleteDocument(projectId, documentId);
+    return this.documentsService.deleteDocument(projectId, documentId, user);
   }
 
   // Onboarding Kickoff Approval

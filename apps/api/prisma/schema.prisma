@@ -50,6 +50,10 @@ enum DriveDocumentCategory {
   BRAND_GUIDELINES
   CONTRACT
   OTHER
+  CONTENT
+  MEDIA
+  DESIGN
+  DELIVERABLE
 }
 
 enum OnboardingStepKey {
