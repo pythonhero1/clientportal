@@ -79,7 +79,8 @@ export const OwnerFilesPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+            <p className="portal-pill mb-3">Delivery</p>
+            <h1 className="text-[1.75rem] md:text-[2.125rem] font-semibold leading-[1.1] tracking-tight text-[var(--text)]">
               Deliverables & Lifecycle Management
             </h1>
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-[var(--primary)] text-white">

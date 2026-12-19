@@ -12,7 +12,7 @@ export interface NavItemProps {
   onClick?: () => void;
 }
 
-/** Navigation link for the midnight sidebar: gradient pill when active. */
+/** Sidebar link: soft blue pill with blue text when active, as in the website's navigation. */
 export const NavItem: React.FC<NavItemProps> = ({ to, label, icon: Icon, badge, compact = false, end, onClick }) => (
   <NavLink
     to={to}
@@ -23,26 +23,34 @@ export const NavItem: React.FC<NavItemProps> = ({ to, label, icon: Icon, badge, 
     className={({ isActive }) =>
       cn(
         'group relative flex items-center rounded-xl text-[0.8125rem] font-medium select-none no-underline transition-[background,color,box-shadow] duration-200',
-        'focus-visible:outline-2 focus-visible:outline-[#8fb0ff] focus-visible:outline-offset-1',
+        'focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-1',
         compact ? 'justify-center w-11 h-11 mx-auto' : 'px-3 py-2.5 gap-3 w-full',
         isActive
-          ? 'bg-[image:var(--grad-btn)] text-white shadow-[0_10px_24px_-12px_rgb(53_103_224/80%)]'
-          : 'text-[#a3b0c6] hover:text-white hover:bg-white/[0.06]',
+          ? 'bg-[var(--primary-soft)] text-[var(--primary-link)] font-semibold ring-1 ring-[var(--primary)]/15'
+          : 'text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]',
       )
     }
   >
     {({ isActive }) => (
       <>
-        <Icon className={cn('w-[18px] h-[18px] shrink-0', isActive ? 'text-white' : 'text-[#7d8aa3] group-hover:text-white')} />
+        {isActive && !compact && (
+          <span className="absolute -left-4 top-2 bottom-2 w-[3px] rounded-r-full bg-[image:var(--grad-btn)]" aria-hidden="true" />
+        )}
+        <Icon
+          className={cn(
+            'w-[18px] h-[18px] shrink-0 transition-colors',
+            isActive ? 'text-[var(--primary-link)]' : 'text-[var(--muted-text)] group-hover:text-[var(--text)]',
+          )}
+        />
         {!compact && <span className="flex-1 text-left truncate">{label}</span>}
         {badge !== undefined &&
           (compact ? (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#61e3ba]" aria-hidden="true" />
+            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--primary)] ring-2 ring-[var(--surface)]" aria-hidden="true" />
           ) : (
             <span
               className={cn(
                 'ml-auto min-w-5 text-center text-[0.625rem] px-1.5 py-0.5 rounded-full font-semibold tabular-nums',
-                isActive ? 'bg-white/20 text-white' : 'bg-[#61e3ba]/15 text-[#61e3ba]',
+                isActive ? 'bg-[var(--primary)] text-white' : 'bg-[image:var(--grad-btn)] text-white',
               )}
             >
               {badge}

@@ -150,9 +150,6 @@ export const AppShell: React.FC<AppShellProps> = ({ role = 'Client', userName = 
         />
 
         <div className="relative flex-1 flex flex-col min-w-0 overflow-hidden">
-          {/* Soft aurora wash behind the top of every page */}
-          <div className="portal-aurora pointer-events-none absolute inset-x-0 top-0 h-80" aria-hidden="true" />
-
           <TopBar
             onOpenMobileNav={() => setMobileNavOpen(true)}
             role={activeRole}
@@ -160,13 +157,13 @@ export const AppShell: React.FC<AppShellProps> = ({ role = 'Client', userName = 
             userEmail={displayEmail}
           />
 
-          <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-8 outline-none">
+          <main id="main-content" tabIndex={-1} className="portal-canvas relative flex-1 overflow-y-auto px-4 py-6 md:px-8 md:py-9 outline-none">
             <div key={location.pathname} className="max-w-7xl mx-auto w-full portal-page-in">
               {children || <Outlet />}
             </div>
           </main>
 
-          <footer className="relative px-4 md:px-8 py-3 border-t border-[var(--border)] text-[var(--muted-text)] text-[0.6875rem] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 shrink-0 select-none">
+          <footer className="relative px-4 md:px-8 py-3 border-t border-[var(--border)] bg-[var(--surface)]/70 backdrop-blur text-[var(--muted-text)] text-[0.6875rem] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 shrink-0 select-none">
             <span>&copy; {new Date().getFullYear()} Oderinde Stephen</span>
             <span className="flex items-center gap-4">
               <span>Africa/Lagos</span>

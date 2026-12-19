@@ -30,71 +30,66 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, tag, title, su
   const points = isAdmin ? ADMIN_POINTS : CLIENT_POINTS;
 
   return (
-    <div className="min-h-screen flex bg-[var(--canvas)] text-[var(--text)]">
-      {/* Brand panel (large screens) */}
-      <aside className="portal-sidebar hidden lg:flex relative w-[44%] max-w-[640px] flex-col justify-between p-12 text-white overflow-hidden">
-        <div className="auth-orb auth-orb-a" aria-hidden="true" />
-        <div className="auth-orb auth-orb-b" aria-hidden="true" />
-
+    <div className="min-h-screen flex portal-canvas text-[var(--text)]">
+      {/* Brand panel (large screens): the website's light hero with a grid and soft glows */}
+      <aside className="auth-panel hidden lg:flex relative w-[46%] max-w-[680px] flex-col justify-between p-12 overflow-hidden border-r border-[var(--border-subtle)]">
         <div className="relative flex items-center gap-3">
-          <img src="/logo.png" alt="Oderinde Stephen logo" className="w-11 h-11 rounded-xl object-cover ring-1 ring-white/10" />
-          <div className="flex flex-col">
-            <span className="font-[family-name:var(--font-display)] font-semibold text-sm tracking-[0.08em]">ODERINDE STEPHEN</span>
-            <span className="text-[0.625rem] font-semibold tracking-[0.16em] uppercase text-[#61e3ba]">
-              {isAdmin ? 'Admin console' : 'Client portal'}
+          <img src="/logo.png" alt="Oderinde Stephen logo" className="w-11 h-11 rounded-xl object-cover shadow-[0_6px_16px_-8px_rgb(25_37_58/45%)]" />
+          <div className="flex flex-col leading-tight">
+            <span className="font-[family-name:var(--font-display)] font-semibold text-base tracking-tight text-[var(--text)]">
+              Oderinde <span className="text-[var(--primary-link)]">Stephen</span>
             </span>
+            <span className="text-xs font-medium text-[var(--muted-text)]">{isAdmin ? 'Admin console' : 'Client portal'}</span>
           </div>
         </div>
 
         <div className="relative">
-          <h2 className="text-[2.5rem] leading-[1.05] font-semibold tracking-tight">
+          <p className="portal-pill">{isAdmin ? 'Admin only' : 'Client workspace'}</p>
+          <h2 className="mt-5 text-[2.75rem] leading-[1.02] font-semibold tracking-tight text-[var(--text)]">
             {isAdmin ? (
               <>
                 Your studio,
-                <br />
-                <span className="auth-gradient-text">under control.</span>
+                <span className="block text-gradient">under control.</span>
               </>
             ) : (
               <>
                 Your project,
-                <br />
-                <span className="auth-gradient-text">always in view.</span>
+                <span className="block text-gradient">always in view.</span>
               </>
             )}
           </h2>
-          <ul className="mt-10 space-y-5">
+          <ul className="mt-9 space-y-4">
             {points.map(({ icon: Icon, title: heading, text }) => (
               <li key={heading} className="flex gap-4">
-                <span className="w-10 h-10 rounded-xl bg-white/[0.07] ring-1 ring-white/10 flex items-center justify-center shrink-0">
-                  <Icon className="w-[18px] h-[18px] text-[#8fb0ff]" />
+                <span className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-[var(--card-shadow)] flex items-center justify-center shrink-0">
+                  <Icon className="w-[18px] h-[18px] text-[var(--primary-link)]" />
                 </span>
                 <span>
-                  <span className="block text-sm font-semibold">{heading}</span>
-                  <span className="block text-sm text-[#a3b0c6]">{text}</span>
+                  <span className="block text-sm font-semibold text-[var(--text)]">{heading}</span>
+                  <span className="block text-sm text-[var(--muted-text)]">{text}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative flex items-center gap-2 text-xs text-[#7d8aa3]">
-          <ShieldCheck className="w-4 h-4 text-[#61e3ba]" />
+        <p className="relative flex items-center gap-2 text-xs text-[var(--muted-text)]">
+          <ShieldCheck className="w-4 h-4 text-[var(--success-text)]" />
           Encrypted connection · Accounts approved by Stephen
         </p>
       </aside>
 
       {/* Form column */}
       <div className="relative flex-1 flex flex-col min-w-0">
-        <div className="portal-aurora pointer-events-none absolute inset-x-0 top-0 h-96" aria-hidden="true" />
 
         <header className="relative flex items-center justify-between px-6 md:px-10 py-6">
           <div className="flex items-center gap-3 lg:invisible">
-            <img src="/logo.png" alt="Oderinde Stephen logo" className="w-9 h-9 rounded-lg object-cover" />
+            <img src="/logo.png" alt="" className="w-9 h-9 rounded-lg object-cover" />
             <div className="flex flex-col leading-tight">
-              <span className="font-[family-name:var(--font-display)] font-semibold text-[0.8125rem] tracking-[0.06em]">ODERINDE STEPHEN</span>
-              <span className="text-[0.625rem] font-semibold tracking-[0.14em] uppercase text-[var(--primary-link)]">
-                {isAdmin ? 'Admin console' : 'Client portal'}
+              <span className="font-[family-name:var(--font-display)] font-semibold text-[0.9375rem] tracking-tight">
+                Oderinde <span className="text-[var(--primary-link)]">Stephen</span>
               </span>
+              <span className="text-[0.6875rem] font-medium text-[var(--muted-text)]">{isAdmin ? 'Admin console' : 'Client portal'}</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -113,9 +108,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ children, tag, title, su
 
         <main className="relative flex-1 flex items-center justify-center px-5 py-8">
           <div className="w-full max-w-[26rem] portal-page-in text-left">
-            {tag && (
-              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[var(--primary-link)] mb-2">{tag}</p>
-            )}
+            {tag && <p className="portal-pill mb-4">{tag}</p>}
             {title && <h1 className="text-[1.875rem] font-semibold leading-[1.15] tracking-tight text-[var(--text)] mb-2">{title}</h1>}
             {subtitle && <p className="text-sm text-[var(--muted-text)] leading-relaxed mb-7">{subtitle}</p>}
             <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--float-shadow)]">

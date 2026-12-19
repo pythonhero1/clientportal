@@ -54,7 +54,8 @@ export const InvoicesPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+          <p className="portal-pill mb-3">Workspace</p>
+          <h1 className="text-[1.75rem] md:text-[2.125rem] font-semibold leading-[1.1] tracking-tight text-[var(--text)]">
             Invoices & Billing
           </h1>
           <p className="text-sm text-[var(--muted-text)] mt-1">

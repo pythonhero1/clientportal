@@ -19,7 +19,7 @@
 
   --font-display: 'Bricolage Grotesque', Inter, ui-sans-serif, system-ui, sans-serif;
   --font-body: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --radius-card: 24px;
+  --radius-card: 26px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Semantic tokens: light (default) */
@@ -71,12 +71,12 @@
 
 /* Dark: the website's midnight footer colours carried through the whole portal */
 [data-theme='dark'] {
-  --canvas: var(--tm-midnight);
-  --surface: var(--tm-deep);
-  --surface-raised: #16284a;
-  --inset-surface: #0d1a2e;
-  --border: #243756;
-  --border-strong: #34496d;
+  --canvas: #0b1426;
+  --surface: #111c31;
+  --surface-raised: #18264a;
+  --inset-surface: #0d1729;
+  --border: rgb(255 255 255 / 9%);
+  --border-strong: rgb(255 255 255 / 16%);
   --border-subtle: rgb(255 255 255 / 8%);
   --text: #f3f6fc;
   --muted-text: #a3b0c6;
@@ -204,51 +204,105 @@ a[style*='background-color: var(--primary)']:hover {
 
 /* ---------- Portal shell ---------- */
 
-/* Midnight sidebar in both themes, with a faint aurora glow, as in the website's footer. */
+/* Sidebar: light glass like the website header; deep surface in dark mode. */
 .portal-sidebar {
-  background:
-    radial-gradient(120% 60% at 0% 0%, rgb(74 63 208 / 28%) 0%, transparent 60%),
-    radial-gradient(90% 50% at 100% 100%, rgb(97 227 186 / 10%) 0%, transparent 60%),
-    linear-gradient(180deg, #0c1730 0%, #0a1324 100%);
-  border-right: 1px solid rgb(255 255 255 / 6%);
+  background: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(16px) saturate(1.2);
+  border-right: 1px solid var(--border-subtle);
+}
+[data-theme='dark'] .portal-sidebar {
+  background: rgb(13 23 41 / 92%);
 }
 
+/* Website canvas: faint grid with soft blue and mint glows. */
+.portal-canvas {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(900px 420px at 0% 0%, rgb(86 138 255 / 10%), transparent 60%),
+    radial-gradient(760px 420px at 100% 0%, rgb(97 227 186 / 9%), transparent 60%),
+    linear-gradient(rgb(25 37 58 / 3.5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(25 37 58 / 3.5%) 1px, transparent 1px);
+  background-size: auto, auto, 56px 56px, 56px 56px;
+  background-attachment: local;
+}
+[data-theme='dark'] .portal-canvas {
+  background-image:
+    radial-gradient(900px 420px at 0% 0%, rgb(86 138 255 / 12%), transparent 60%),
+    radial-gradient(760px 420px at 100% 0%, rgb(97 227 186 / 7%), transparent 60%),
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px);
+}
+
+/* Kept for the sign-in pages' soft wash */
 .portal-aurora {
   background:
     radial-gradient(60% 100% at 15% 0%, rgb(86 138 255 / 12%) 0%, transparent 70%),
     radial-gradient(50% 90% at 85% 0%, rgb(97 227 186 / 9%) 0%, transparent 70%);
 }
-[data-theme='dark'] .portal-aurora {
-  background:
-    radial-gradient(60% 100% at 15% 0%, rgb(86 138 255 / 16%) 0%, transparent 70%),
-    radial-gradient(50% 90% at 85% 0%, rgb(97 227 186 / 8%) 0%, transparent 70%);
-}
 
-.portal-scroll-dark {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 12%) transparent;
-}
-
-/* Hero panel used on both dashboards */
+/* Dashboard banner: the website's light feature card (soft blue-to-lilac with a grid). */
 .portal-hero {
   position: relative;
   overflow: hidden;
-  color: #fff;
-  background:
-    radial-gradient(80% 120% at 100% 0%, rgb(97 227 186 / 22%) 0%, transparent 55%),
-    radial-gradient(70% 120% at 0% 100%, rgb(86 138 255 / 35%) 0%, transparent 60%),
-    linear-gradient(135deg, #0c1a3a 0%, #13235a 50%, #2a2390 100%);
+  color: var(--text);
+  background: linear-gradient(140deg, #f4f7ff 0%, #ffffff 55%, #f6f2ff 100%);
+  border: 1px solid rgb(77 107 254 / 16%);
   border-radius: var(--radius-card);
-  box-shadow: 0 30px 60px -36px rgb(19 35 90 / 70%);
+  box-shadow: var(--card-shadow);
+}
+.portal-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(520px 300px at 100% 0%, rgb(97 227 186 / 16%), transparent 60%),
+    radial-gradient(520px 320px at 0% 100%, rgb(86 138 255 / 14%), transparent 60%);
+  pointer-events: none;
 }
 .portal-hero::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgb(255 255 255 / 9%) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(90deg, transparent 30%, #000 100%);
+  background-image:
+    linear-gradient(rgb(37 86 204 / 6%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(37 86 204 / 6%) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(90deg, transparent 35%, #000 100%);
   pointer-events: none;
+}
+[data-theme='dark'] .portal-hero {
+  background: linear-gradient(140deg, #13213d 0%, #111c31 55%, #1a1a3d 100%);
+  border-color: rgb(143 176 255 / 16%);
+}
+[data-theme='dark'] .portal-hero::after {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+}
+
+/* Website label pill: white, hairline border, mint dot, small caps */
+.portal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.65rem;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 2px rgb(25 37 58 / 4%);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+}
+.portal-pill::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: #2fb36f;
+  box-shadow: 0 0 0 3px rgb(47 179 111 / 18%);
 }
 
 /* Lift on hover for interactive cards */
@@ -300,30 +354,29 @@ a[style*='background-color: var(--primary)']:hover {
 }
 
 /* ---------- Sign-in brand panel ---------- */
-.auth-orb {
+.auth-panel {
+  background:
+    radial-gradient(640px 420px at 0% 0%, rgb(86 138 255 / 16%), transparent 60%),
+    radial-gradient(560px 420px at 100% 100%, rgb(97 227 186 / 16%), transparent 60%),
+    linear-gradient(140deg, #f4f7ff 0%, #ffffff 55%, #f6f2ff 100%);
+}
+.auth-panel::after {
+  content: '';
   position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-  opacity: 0.55;
-  animation: auth-drift 18s ease-in-out infinite alternate;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(37 86 204 / 6%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(37 86 204 / 6%) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(80% 70% at 50% 40%, #000 30%, transparent 100%);
   pointer-events: none;
 }
-.auth-orb-a { width: 360px; height: 360px; top: -80px; right: -120px; background: #4a3fd0; }
-.auth-orb-b { width: 300px; height: 300px; bottom: -100px; left: -80px; background: #0f7a5a; animation-delay: -6s; }
-@keyframes auth-drift {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(-40px, 30px) scale(1.15); }
+[data-theme='dark'] .auth-panel {
+  background:
+    radial-gradient(640px 420px at 0% 0%, rgb(86 138 255 / 18%), transparent 60%),
+    radial-gradient(560px 420px at 100% 100%, rgb(97 227 186 / 10%), transparent 60%),
+    linear-gradient(140deg, #13213d 0%, #111c31 55%, #1a1a3d 100%);
 }
-.auth-gradient-text {
-  background: linear-gradient(100deg, #8fb0ff 0%, #a99fff 45%, #61e3ba 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-orb { animation: none; }
-}
-
 /* Inputs that sit inside a wrapper which shows its own focus state */
 .portal-bare-input:focus,
 .portal-bare-input:focus-visible {

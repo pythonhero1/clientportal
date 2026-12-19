@@ -34,7 +34,7 @@ describe('AppShell', () => {
   it('renders topbar and outlet content', () => {
     renderAppShell();
     expect(screen.getByText('Dashboard Content Test')).toBeInTheDocument();
-    expect(screen.getByText('ODERINDE STEPHEN')).toBeInTheDocument();
+    expect(screen.getAllByAltText('Oderinde Stephen logo').length).toBeGreaterThan(0);
   });
 
   it('renders mobile navigation toggle button', () => {

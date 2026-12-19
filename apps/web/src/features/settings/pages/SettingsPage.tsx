@@ -30,7 +30,8 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 text-left max-w-4xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
+        <p className="portal-pill mb-3">Account</p>
+        <h1 className="text-[1.75rem] md:text-[2.125rem] font-semibold leading-[1.1] tracking-tight text-[var(--text)]">
           Account & Security Settings
         </h1>
         <p className="text-sm text-[var(--muted-text)] mt-1">

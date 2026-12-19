@@ -68,28 +68,29 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-6 text-left portal-stagger">
-      {/* Hero */}
-      <section className="portal-hero p-6 md:p-8">
+      {/* Hero: the website's light feature card */}
+      <section className="portal-hero p-6 md:p-9">
         <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#61e3ba]">
+            <p className="portal-pill">
               {greeting()}
               {firstName ? `, ${firstName}` : ''}
             </p>
-            <h1 className="mt-2 text-2xl md:text-[2rem] font-semibold leading-tight text-white">
+            <h1 className="mt-4 text-[1.875rem] md:text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-[var(--text)]">
               {loading ? 'Loading your project…' : project?.name}
+              {!loading && <span className="block text-gradient">is moving forward.</span>}
             </h1>
-            {project?.description && <p className="mt-2 text-sm text-white/70 max-w-xl line-clamp-2">{project.description}</p>}
+            {project?.description && <p className="mt-3 text-[0.9375rem] text-[var(--muted-text)] max-w-xl line-clamp-2">{project.description}</p>}
             <div className="mt-5 flex flex-wrap items-center gap-2">
               {project?.status && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1 text-xs font-medium text-white">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#61e3ba]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--success-bg)] text-[var(--success-text)] px-3 py-1 text-xs font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
                   {label(project.status)}
                 </span>
               )}
               {current?.title && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-1 text-xs text-white/85">
-                  <Clock className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1 text-xs text-[var(--text)]">
+                  <Clock className="w-3.5 h-3.5 text-[var(--primary-link)]" />
                   Now: {current.title}
                 </span>
               )}
@@ -98,14 +99,14 @@ export const OverviewPage: React.FC = () => {
               {project?.id && (
                 <Link
                   to={`/projects/${project.id}`}
-                  className="inline-flex items-center gap-2 rounded-full bg-white text-[#13235a] px-4 py-2 text-sm font-semibold hover:bg-white/90 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-full bg-[image:var(--grad-btn)] text-white px-5 py-2.5 text-sm font-semibold shadow-[0_10px_24px_-12px_rgb(37_86_204/70%)] hover:-translate-y-px transition-transform"
                 >
                   Open workspace <ArrowRight className="w-4 h-4" />
                 </Link>
               )}
               <Link
                 to="/messages"
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 ring-1 ring-white/20 text-white px-4 py-2 text-sm font-semibold hover:bg-white/15 transition-colors"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text)] px-5 py-2.5 text-sm font-semibold hover:bg-[var(--surface-raised)] transition-colors"
               >
                 <MessageSquare className="w-4 h-4" /> Message Stephen
               </Link>
@@ -113,10 +114,10 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* Progress ring */}
-          <div className="flex items-center gap-5 lg:flex-col lg:gap-3">
+          <div className="flex items-center gap-5 lg:flex-col lg:gap-3 rounded-[22px] bg-[var(--surface)]/80 border border-[var(--border)] p-5 shadow-[var(--card-shadow)] backdrop-blur">
             <div className="relative w-32 h-32 shrink-0">
               <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden="true">
-                <circle cx="60" cy="60" r="52" fill="none" stroke="rgb(255 255 255 / 12%)" strokeWidth="10" />
+                <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-raised)" strokeWidth="10" />
                 <circle
                   cx="60"
                   cy="60"
@@ -130,17 +131,18 @@ export const OverviewPage: React.FC = () => {
                 />
                 <defs>
                   <linearGradient id="ring" x1="0" x2="1">
-                    <stop offset="0" stopColor="#568aff" />
-                    <stop offset="1" stopColor="#61e3ba" />
+                    <stop offset="0" stopColor="#2556cc" />
+                    <stop offset="0.5" stopColor="#4a3fd0" />
+                    <stop offset="1" stopColor="#0f7a5a" />
                   </linearGradient>
                 </defs>
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-[family-name:var(--font-display)] text-3xl font-semibold text-white tabular-nums">{progress}%</span>
-                <span className="text-[0.625rem] uppercase tracking-[0.14em] text-white/60">complete</span>
+                <span className="font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--text)] tabular-nums">{progress}%</span>
+                <span className="text-[0.625rem] uppercase tracking-[0.14em] text-[var(--muted-text)]">complete</span>
               </div>
             </div>
-            <p className="text-xs text-white/70 lg:text-center">
+            <p className="text-xs text-[var(--muted-text)] lg:text-center max-w-[10rem]">
               {milestones.length ? `${approved} of ${milestones.length} milestones approved` : 'Milestones coming soon'}
             </p>
           </div>

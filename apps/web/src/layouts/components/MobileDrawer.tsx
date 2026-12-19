@@ -16,14 +16,14 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ open, onOpenChange, 
     <RadixDialog.Portal>
       <RadixDialog.Overlay className="fixed inset-0 bg-[#0a1324]/60 backdrop-blur-sm z-50 md:hidden portal-fade-in" />
       <RadixDialog.Content
-        className="fixed inset-y-0 left-0 z-50 w-[280px] shadow-2xl md:hidden flex flex-col focus:outline-none portal-slide-in"
+        className="fixed inset-y-0 left-0 z-50 w-[280px] bg-[var(--surface)] shadow-2xl md:hidden flex flex-col focus:outline-none portal-slide-in"
         aria-describedby={undefined}
       >
         <RadixDialog.Title className="sr-only">Mobile Navigation Menu</RadixDialog.Title>
         <div className="absolute top-5 right-3 z-10">
           <RadixDialog.Close asChild>
             <button
-              className="p-2 rounded-lg text-[#a3b0c6] hover:text-white hover:bg-white/10"
+              className="p-2 rounded-lg text-[var(--muted-text)] hover:text-[var(--text)] hover:bg-[var(--surface-raised)]"
               aria-label="Close navigation"
             >
               <X className="w-5 h-5" />

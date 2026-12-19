@@ -84,13 +84,16 @@ export const OwnerDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6 text-left portal-stagger">
-      {/* Hero */}
-      <section className="portal-hero p-6 md:p-8">
+      {/* Hero: the website's light feature card */}
+      <section className="portal-hero p-6 md:p-9">
         <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#61e3ba]">{today}</p>
-            <h1 className="mt-2 text-2xl md:text-[2rem] font-semibold leading-tight text-white">Welcome back, {firstName}</h1>
-            <p className="mt-2 text-sm text-white/70 max-w-lg">
+            <p className="portal-pill">{today}</p>
+            <h1 className="mt-4 text-[1.875rem] md:text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-[var(--text)]">
+              Welcome back, {firstName}.
+              <span className="block text-gradient">Here’s your studio today.</span>
+            </h1>
+            <p className="mt-3 text-[0.9375rem] text-[var(--muted-text)] max-w-lg">
               {loading
                 ? 'Gathering today’s numbers…'
                 : pending.length > 0
@@ -101,12 +104,12 @@ export const OwnerDashboardPage: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/admin/clients"
-              className="inline-flex items-center gap-2 rounded-full bg-white text-[#13235a] px-4 py-2 text-sm font-semibold hover:bg-white/90 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-[image:var(--grad-btn)] text-white px-5 py-2.5 text-sm font-semibold shadow-[0_10px_24px_-12px_rgb(37_86_204/70%)] hover:-translate-y-px transition-transform"
             >
               Review sign-ups <ArrowRight className="w-4 h-4" />
             </Link>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/15 px-3 py-2 text-xs text-white/85">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#61e3ba]" /> Admin access verified
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--success-text)]" /> Admin access verified
             </span>
           </div>
         </div>

@@ -22,11 +22,12 @@ export const NoActiveProjectPage: React.FC = () => {
     <div className="space-y-6 text-left portal-stagger">
       <section className="portal-hero p-6 md:p-10">
         <div className="relative z-10 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#61e3ba]">Your account is active</p>
-          <h1 className="mt-2 text-2xl md:text-[2rem] font-semibold leading-tight text-white">
-            Welcome{firstName ? `, ${firstName}` : ''}. Let’s get your project started.
+          <p className="portal-pill">Your account is active</p>
+          <h1 className="mt-4 text-[1.875rem] md:text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-[var(--text)]">
+            Welcome{firstName ? `, ${firstName}` : ''}.
+            <span className="block text-gradient">Let’s get your project started.</span>
           </h1>
-          <p className="mt-3 text-sm text-white/70">
+          <p className="mt-3 text-[0.9375rem] text-[var(--muted-text)]">
             Stephen will open your project workspace once the scope is agreed. Until then, these steps help things move quickly.
           </p>
         </div>
