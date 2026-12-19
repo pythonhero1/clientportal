@@ -16,8 +16,11 @@ import {
   ArrowRight,
   ExternalLink,
   Sparkles,
+  Megaphone,
 } from 'lucide-react';
 import { fetchClientOverview } from '../../../services/projects-api';
+import { UpdateBody } from '../../../components/project/ProjectUpdates';
+import { relativeDay } from '../../../services/updates-api';
 import { useCurrentUser } from '../../../services/session';
 import { NoActiveProjectPage } from './NoActiveProjectPage';
 import { cn } from '../../../utils/cn';
@@ -59,6 +62,7 @@ export const OverviewPage: React.FC = () => {
   const websites: any[] = overview?.websites || [];
   const steps: any[] = overview?.onboarding?.steps || [];
   const current = overview?.currentMilestone;
+  const latestUpdate = overview?.latestUpdate;
 
   const approved = milestones.filter((m) => m.status === 'APPROVED').length;
   const progress = milestones.length ? Math.round((approved / milestones.length) * 100) : 0;
@@ -187,6 +191,30 @@ export const OverviewPage: React.FC = () => {
           loading={loading}
         />
       </div>
+
+      {/* Latest progress update from Stephen */}
+      {latestUpdate && (
+        <Card>
+          <CardHeader className="flex-row items-start justify-between space-y-0 gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Megaphone className="w-4.5 h-4.5 text-[var(--primary-link)]" /> Latest update from Stephen
+              </CardTitle>
+              <CardDescription>
+                {latestUpdate.title} · {relativeDay(latestUpdate.createdAt)}
+              </CardDescription>
+            </div>
+            {project?.id && (
+              <Link to={`/projects/${project.id}`} className="text-xs font-semibold text-[var(--primary-link)] hover:underline shrink-0">
+                All updates
+              </Link>
+            )}
+          </CardHeader>
+          <CardContent>
+            <UpdateBody update={latestUpdate} compact />
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Milestone timeline */}

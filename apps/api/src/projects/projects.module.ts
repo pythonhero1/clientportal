@@ -7,6 +7,7 @@ import { MilestonesService } from './services/milestones.service.js';
 import { DocumentsService } from './services/documents.service.js';
 import { OnboardingService } from './services/onboarding.service.js';
 import { QuestionnaireService } from './services/questionnaire.service.js';
+import { UpdatesService } from './services/updates.service.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
@@ -21,6 +22,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
     DocumentsService,
     OnboardingService,
     QuestionnaireService,
+    UpdatesService,
   ],
   exports: [
     ProjectsService,
@@ -29,6 +31,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
     DocumentsService,
     OnboardingService,
     QuestionnaireService,
+    UpdatesService,
   ],
 })
 export class ProjectsModule {}

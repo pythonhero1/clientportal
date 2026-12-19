@@ -123,78 +123,79 @@ enum ScanStatus {
 }
 
 model User {
-  id           String              @id @default(cuid())
-  clerkUserId  String              @unique
-  email        String              @unique
-  name         String?
-  role         Role                @default(Client)
-  status       AccountStatus       @default(PENDING_APPROVAL)
-  mfaEnforced  Boolean             @default(false)
-  profile      Profile?
-  memberships  ProjectMembership[]
-  sentInvites      Invitation[]        @relation("InvitedBy")
-  auditActions     AuditLog[]          @relation("ActorUser")
-  createdFiles     File[]              @relation("CreatedFiles")
-  uploadedVersions FileVersion[]       @relation("UploadedFileVersions")
-  approvedVersions FileVersion[]       @relation("ApprovedFileVersions")
-  fileComments     FileComment[]       @relation("AuthorFileComments")
-  createdConversations Conversation[]   @relation("CreatedConversations")
+  id                      String                       @id @default(cuid())
+  clerkUserId             String                       @unique
+  email                   String                       @unique
+  name                    String?
+  role                    Role                         @default(Client)
+  status                  AccountStatus                @default(PENDING_APPROVAL)
+  mfaEnforced             Boolean                      @default(false)
+  profile                 Profile?
+  memberships             ProjectMembership[]
+  sentInvites             Invitation[]                 @relation("InvitedBy")
+  auditActions            AuditLog[]                   @relation("ActorUser")
+  createdFiles            File[]                       @relation("CreatedFiles")
+  uploadedVersions        FileVersion[]                @relation("UploadedFileVersions")
+  approvedVersions        FileVersion[]                @relation("ApprovedFileVersions")
+  fileComments            FileComment[]                @relation("AuthorFileComments")
+  createdConversations    Conversation[]               @relation("CreatedConversations")
   conversationMemberships ConversationMembership[]
-  sentMessages     Message[]           @relation("SentMessages")
-  clientInvoices   Invoice[]           @relation("ClientInvoices")
-  createdInvoices  Invoice[]           @relation("CreatedInvoices")
-  recordedPayments PaymentRecord[]     @relation("RecordedPayments")
-  clientMeetings   Meeting[]           @relation("ClientMeetings")
-  notifications    Notification[]      @relation("UserNotifications")
-  pushSubscriptions PushSubscription[] @relation("UserPushSubscriptions")
+  sentMessages            Message[]                    @relation("SentMessages")
+  clientInvoices          Invoice[]                    @relation("ClientInvoices")
+  createdInvoices         Invoice[]                    @relation("CreatedInvoices")
+  recordedPayments        PaymentRecord[]              @relation("RecordedPayments")
+  clientMeetings          Meeting[]                    @relation("ClientMeetings")
+  notifications           Notification[]               @relation("UserNotifications")
+  pushSubscriptions       PushSubscription[]           @relation("UserPushSubscriptions")
   notificationPreferences UserNotificationPreferences?
-  clientTickets    Ticket[]            @relation("ClientTickets")
-  assignedTickets  Ticket[]            @relation("AssignedTickets")
-  ticketMessages   TicketMessage[]     @relation("AuthorTicketMessages")
-  authoredArticles HelpArticle[]       @relation("AuthoredArticles")
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
+  clientTickets           Ticket[]                     @relation("ClientTickets")
+  assignedTickets         Ticket[]                     @relation("AssignedTickets")
+  ticketMessages          TicketMessage[]              @relation("AuthorTicketMessages")
+  authoredArticles        HelpArticle[]                @relation("AuthoredArticles")
+  createdAt               DateTime                     @default(now())
+  updatedAt               DateTime                     @updatedAt
 
   @@index([clerkUserId])
   @@index([email])
 }
 
 model Profile {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  phone       String?
-  companyName String?
-  avatarUrl   String?
-  timezone    String   @default("Africa/Lagos")
-  themePreference String @default("system")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone           String?
+  companyName     String?
+  avatarUrl       String?
+  timezone        String   @default("Africa/Lagos")
+  themePreference String   @default("system")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model Project {
-  id                 String                    @id @default(cuid())
-  name               String
-  description        String?
-  status             ProjectStatus             @default(ONBOARDING)
-  kickoffApprovedAt  DateTime?
+  id                  String                    @id @default(cuid())
+  name                String
+  description         String?
+  status              ProjectStatus             @default(ONBOARDING)
+  kickoffApprovedAt   DateTime?
   kickoffApprovedById String?
-  kickoffNotes       String?
-  memberships        ProjectMembership[]
-  invitations        Invitation[]
-  websites           Website[]
-  milestones         Milestone[]
-  documents          DriveDocument[]
-  onboardingSteps    OnboardingStep[]
-  questionnaire      QuestionnaireResponse?
-  credentialRequests CredentialAccessRequest[]
-  files              File[]
-  conversations      Conversation[]
-  invoices           Invoice[]
-  meetings           Meeting[]
-  tickets            Ticket[]
-  createdAt          DateTime                  @default(now())
-  updatedAt          DateTime                  @updatedAt
+  kickoffNotes        String?
+  memberships         ProjectMembership[]
+  invitations         Invitation[]
+  websites            Website[]
+  milestones          Milestone[]
+  documents           DriveDocument[]
+  onboardingSteps     OnboardingStep[]
+  questionnaire       QuestionnaireResponse?
+  credentialRequests  CredentialAccessRequest[]
+  files               File[]
+  conversations       Conversation[]
+  invoices            Invoice[]
+  meetings            Meeting[]
+  tickets             Ticket[]
+  updates             ProjectUpdate[]
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
 }
 
 model Website {
@@ -340,56 +341,56 @@ model AuditLog {
 }
 
 model File {
-  id                    String              @id @default(cuid())
-  projectId             String
-  project               Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdById           String
-  createdBy             User                @relation("CreatedFiles", fields: [createdById], references: [id])
-  name                  String
-  category              FileCategory
-  visibility            FileVisibility      @default(SHARED)
-  lifecycleStatus       FileLifecycleStatus @default(ACTIVE)
-  archivedAt            DateTime?
-  archivedById          String?
-  softDeletedAt         DateTime?
-  softDeletedById       String?
-  softDeleteExpiresAt   DateTime?
-  permanentlyDeletedAt  DateTime?
+  id                     String              @id @default(cuid())
+  projectId              String
+  project                Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdById            String
+  createdBy              User                @relation("CreatedFiles", fields: [createdById], references: [id])
+  name                   String
+  category               FileCategory
+  visibility             FileVisibility      @default(SHARED)
+  lifecycleStatus        FileLifecycleStatus @default(ACTIVE)
+  archivedAt             DateTime?
+  archivedById           String?
+  softDeletedAt          DateTime?
+  softDeletedById        String?
+  softDeleteExpiresAt    DateTime?
+  permanentlyDeletedAt   DateTime?
   permanentlyDeletedById String?
-  currentVersionNumber  Int                 @default(1)
-  versions              FileVersion[]
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  currentVersionNumber   Int                 @default(1)
+  versions               FileVersion[]
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
 
   @@index([projectId])
   @@index([lifecycleStatus])
 }
 
 model FileVersion {
-  id             String              @id @default(cuid())
-  fileId         String
-  file           File                @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  versionNumber  Int
-  storageKey     String
-  quarantineKey  String?
-  fileName       String
-  fileExtension  String
-  mimeType       String
-  byteSize       BigInt
-  checksumSha256 String?
-  scanStatus     ScanStatus          @default(QUARANTINED)
-  scanResult     String?
-  isLatest       Boolean             @default(true)
-  uploadedById   String
-  uploadedBy     User                @relation("UploadedFileVersions", fields: [uploadedById], references: [id])
-  reviewStatus   VersionReviewStatus @default(PENDING_REVIEW)
-  approvedAt     DateTime?
-  approvedById   String?
-  approvedBy     User?               @relation("ApprovedFileVersions", fields: [approvedById], references: [id])
-  approvalNotes  String?
-  comments       FileComment[]
+  id                 String              @id @default(cuid())
+  fileId             String
+  file               File                @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  versionNumber      Int
+  storageKey         String
+  quarantineKey      String?
+  fileName           String
+  fileExtension      String
+  mimeType           String
+  byteSize           BigInt
+  checksumSha256     String?
+  scanStatus         ScanStatus          @default(QUARANTINED)
+  scanResult         String?
+  isLatest           Boolean             @default(true)
+  uploadedById       String
+  uploadedBy         User                @relation("UploadedFileVersions", fields: [uploadedById], references: [id])
+  reviewStatus       VersionReviewStatus @default(PENDING_REVIEW)
+  approvedAt         DateTime?
+  approvedById       String?
+  approvedBy         User?               @relation("ApprovedFileVersions", fields: [approvedById], references: [id])
+  approvalNotes      String?
+  comments           FileComment[]
   messageAttachments MessageAttachment[]
-  createdAt      DateTime            @default(now())
+  createdAt          DateTime            @default(now())
 
   @@unique([fileId, versionNumber])
   @@index([fileId])
@@ -476,12 +477,12 @@ model Message {
 }
 
 model MessageAttachment {
-  id            String       @id @default(cuid())
+  id            String      @id @default(cuid())
   messageId     String
-  message       Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message       Message     @relation(fields: [messageId], references: [id], onDelete: Cascade)
   fileVersionId String
-  fileVersion   FileVersion  @relation(fields: [fileVersionId], references: [id], onDelete: Restrict)
-  createdAt     DateTime     @default(now())
+  fileVersion   FileVersion @relation(fields: [fileVersionId], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now())
 
   @@index([messageId])
   @@index([fileVersionId])
@@ -509,30 +510,30 @@ enum PaymentRecordStatus {
 }
 
 model Invoice {
-  id            String        @id @default(cuid())
-  invoiceNumber String?       @unique
+  id            String          @id @default(cuid())
+  invoiceNumber String?         @unique
   projectId     String
-  project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project       Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   clientId      String
-  client        User          @relation("ClientInvoices", fields: [clientId], references: [id])
+  client        User            @relation("ClientInvoices", fields: [clientId], references: [id])
   createdById   String
-  createdBy     User          @relation("CreatedInvoices", fields: [createdById], references: [id])
-  status        InvoiceStatus @default(DRAFT)
-  currency      String        @default("USD")
-  subtotal      Decimal       @db.Decimal(12, 2)
-  taxRate       Decimal       @default(0.00) @db.Decimal(5, 2)
-  taxAmount     Decimal       @default(0.00) @db.Decimal(12, 2)
-  totalAmount   Decimal       @db.Decimal(12, 2)
-  amountPaid    Decimal       @default(0.00) @db.Decimal(12, 2)
+  createdBy     User            @relation("CreatedInvoices", fields: [createdById], references: [id])
+  status        InvoiceStatus   @default(DRAFT)
+  currency      String          @default("USD")
+  subtotal      Decimal         @db.Decimal(12, 2)
+  taxRate       Decimal         @default(0.00) @db.Decimal(5, 2)
+  taxAmount     Decimal         @default(0.00) @db.Decimal(12, 2)
+  totalAmount   Decimal         @db.Decimal(12, 2)
+  amountPaid    Decimal         @default(0.00) @db.Decimal(12, 2)
   dueDate       DateTime
   issuedAt      DateTime?
   paidAt        DateTime?
-  notes         String?       @db.Text
+  notes         String?         @db.Text
   pdfStorageKey String?
   items         InvoiceItem[]
   payments      PaymentRecord[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   @@index([projectId])
   @@index([clientId])
@@ -686,31 +687,31 @@ model PushSubscription {
 }
 
 model UserNotificationPreferences {
-  id                      String   @id @default(cuid())
-  userId                  String   @unique
-  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  inAppDeliverables       Boolean  @default(true)
-  inAppMessages           Boolean  @default(true)
-  inAppInvoices           Boolean  @default(true)
-  inAppMilestones         Boolean  @default(true)
-  inAppMeetings           Boolean  @default(true)
-  inAppSupport            Boolean  @default(true)
-  pushEnabled             Boolean  @default(false)
-  pushDeliverables        Boolean  @default(true)
-  pushMessages            Boolean  @default(true)
-  pushInvoices            Boolean  @default(true)
-  pushMilestones          Boolean  @default(true)
-  pushMeetings            Boolean  @default(true)
-  pushSupport             Boolean  @default(true)
-  emailEnabled            Boolean  @default(true)
-  emailDeliverables       Boolean  @default(true)
-  emailMessages           Boolean  @default(true)
-  emailInvoices           Boolean  @default(true)
-  emailMilestones         Boolean  @default(true)
-  emailMeetings           Boolean  @default(true)
-  emailSupport            Boolean  @default(true)
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inAppDeliverables Boolean  @default(true)
+  inAppMessages     Boolean  @default(true)
+  inAppInvoices     Boolean  @default(true)
+  inAppMilestones   Boolean  @default(true)
+  inAppMeetings     Boolean  @default(true)
+  inAppSupport      Boolean  @default(true)
+  pushEnabled       Boolean  @default(false)
+  pushDeliverables  Boolean  @default(true)
+  pushMessages      Boolean  @default(true)
+  pushInvoices      Boolean  @default(true)
+  pushMilestones    Boolean  @default(true)
+  pushMeetings      Boolean  @default(true)
+  pushSupport       Boolean  @default(true)
+  emailEnabled      Boolean  @default(true)
+  emailDeliverables Boolean  @default(true)
+  emailMessages     Boolean  @default(true)
+  emailInvoices     Boolean  @default(true)
+  emailMilestones   Boolean  @default(true)
+  emailMeetings     Boolean  @default(true)
+  emailSupport      Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }
 
 model Ticket {
@@ -762,26 +763,24 @@ model HelpCategory {
 }
 
 model HelpArticle {
-  id          String        @id @default(cuid())
+  id          String       @id @default(cuid())
   categoryId  String
-  category    HelpCategory  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category    HelpCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   title       String
-  slug        String        @unique
-  content     String        @db.Text
+  slug        String       @unique
+  content     String       @db.Text
   excerpt     String?
-  isPublished Boolean       @default(true)
+  isPublished Boolean      @default(true)
   publishedAt DateTime?
-  orderIndex  Int           @default(0)
+  orderIndex  Int          @default(0)
   authorId    String?
-  author      User?         @relation("AuthoredArticles", fields: [authorId], references: [id], onDelete: SetNull)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  author      User?        @relation("AuthoredArticles", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([categoryId])
   @@index([isPublished])
 }
-
-
 
 /// Portal-wide settings edited by Stephen (e.g. bank details for direct payment).
 model PortalSetting {
@@ -789,4 +788,20 @@ model PortalSetting {
   value       Json
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+/// A short progress update Stephen posts for the client (what's done, what's next, what's needed).
+model ProjectUpdate {
+  id              String   @id @default(cuid())
+  projectId       String
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId        String?
+  title           String
+  done            String?  @db.Text
+  next            String?  @db.Text
+  needsFromClient String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([projectId, createdAt])
 }

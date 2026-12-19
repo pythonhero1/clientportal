@@ -13,6 +13,8 @@ import { WebsitesService } from '../services/websites.service.js';
 import { MilestonesService } from '../services/milestones.service.js';
 import { DocumentsService } from '../services/documents.service.js';
 import { OnboardingService } from '../services/onboarding.service.js';
+import { UpdatesService } from '../services/updates.service.js';
+import { CreateProjectUpdateDto } from '../dto/create-project-update.dto.js';
 import { ClerkAuthGuard } from '../../auth/guards/clerk-auth.guard.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
 import { OwnerMfaGuard } from '../../auth/guards/owner-mfa.guard.js';
@@ -37,7 +39,22 @@ export class OwnerProjectsController {
     private milestonesService: MilestonesService,
     private documentsService: DocumentsService,
     private onboardingService: OnboardingService,
+    private updatesService: UpdatesService,
   ) {}
+
+  @Post(':projectId/updates')
+  async postUpdate(
+    @Param('projectId') projectId: string,
+    @Body() dto: CreateProjectUpdateDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.updatesService.create(projectId, dto, user.id);
+  }
+
+  @Delete(':projectId/updates/:updateId')
+  async deleteUpdate(@Param('projectId') projectId: string, @Param('updateId') updateId: string) {
+    return this.updatesService.remove(projectId, updateId);
+  }
 
   @Get()
   async getAllProjects(@CurrentUser() user: AuthenticatedUser) {

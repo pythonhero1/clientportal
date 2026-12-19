@@ -115,7 +115,7 @@ export class ProjectsService {
       };
     }
 
-    const [milestones, websites, onboarding] = await Promise.all([
+    const [milestones, websites, onboarding, latestUpdate] = await Promise.all([
       this.prisma.milestone.findMany({
         where: { projectId },
         orderBy: { orderIndex: 'asc' },
@@ -124,6 +124,7 @@ export class ProjectsService {
         where: { projectId },
       }),
       this.onboardingService.getOnboardingProgress(projectId),
+      this.prisma.projectUpdate.findFirst({ where: { projectId }, orderBy: { createdAt: 'desc' } }),
     ]);
 
     const currentMilestone = milestones.find((m) => m.status === 'AWAITING_REVIEW' || m.status === 'IN_PROGRESS') || milestones[0];
@@ -137,6 +138,7 @@ export class ProjectsService {
         status: activeProject.status,
       },
       currentMilestone,
+      latestUpdate,
       websites,
       onboarding,
       milestones,

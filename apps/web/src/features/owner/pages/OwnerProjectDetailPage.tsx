@@ -1,4 +1,5 @@
 import { ProjectLinks } from '../../../components/project/ProjectLinks';
+import { ProjectUpdates } from '../../../components/project/ProjectUpdates';
 import React, { useState, useEffect } from 'react';
 import {
   fetchProjectWorkspace,
@@ -238,6 +239,11 @@ export const OwnerProjectDetailPage: React.FC = () => {
                   <p style={emptyTextStyle}>No milestones yet.</p>
                 )}
               </div>
+            </div>
+
+            {/* Progress updates */}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <ProjectUpdates projectId={projectId} admin />
             </div>
 
             {/* 3. Client onboarding */}
