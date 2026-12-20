@@ -11,6 +11,7 @@ import {
   fetchProjects,
   markOnboardingStep,
 } from '../../../services/projects-api';
+import { WelcomeChecklist } from '../components/WelcomeChecklist';
 
 const statusBadge = (step: OnboardingStep, isNext: boolean) => {
   if (step.status === 'COMPLETED') return <Badge variant="success" size="sm">Done</Badge>;
@@ -75,10 +76,12 @@ export const OnboardingPage: React.FC = () => {
       <div>
         <p className="portal-pill mb-3">Getting started</p>
         <h1 className="text-[1.75rem] md:text-[2.125rem] font-semibold leading-[1.1] tracking-tight text-[var(--text)]">
-          Let’s get your project started
+          {!loading && !projectId ? 'Welcome! Here’s how we get started' : 'Let’s get your project started'}
         </h1>
         <p className="text-sm text-[var(--muted-text)] mt-1">
-          A few quick steps so Stephen has everything he needs. Steps tick themselves off as you go.
+          {!loading && !projectId
+            ? 'Four quick steps from sign-up to your proposal. Each one ticks itself off as you go.'
+            : 'A few quick steps so Stephen has everything he needs. Steps tick themselves off as you go.'}
         </p>
       </div>
 
@@ -109,10 +112,7 @@ export const OnboardingPage: React.FC = () => {
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
       ) : !projectId ? (
-        <Card className="p-8 text-center">
-          <p className="font-semibold text-[var(--text)]">Your project isn’t set up yet</p>
-          <p className="text-sm text-[var(--muted-text)] mt-1">Stephen will set it up shortly. You’ll get an email when it’s ready.</p>
-        </Card>
+        <WelcomeChecklist />
       ) : (
         <ol className="space-y-3">
           {steps.map((step, i) => {

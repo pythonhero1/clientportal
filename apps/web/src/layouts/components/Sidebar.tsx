@@ -135,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Business',
       items: [
         { to: '/admin/invoices', label: 'Invoices', icon: CreditCard },
-        { to: '/admin/settings/payments', label: 'Payment details', icon: Landmark },
+        { to: '/admin/settings/payments', label: 'Settings', icon: Landmark },
         { to: '/admin/support', label: 'Support queue', icon: LifeBuoy },
         { to: '/admin/notifications', label: 'Notifications', icon: Bell, badge: unread },
       ],

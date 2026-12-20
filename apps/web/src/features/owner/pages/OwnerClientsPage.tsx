@@ -20,7 +20,12 @@ import {
   Mail,
   Building2,
   Calendar,
+  FileText,
+  ArrowRight,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Dialog } from '../../../components/ui/Dialog';
+import { type ProjectBrief, fetchAllBriefs } from '../../../services/getting-started-api';
 import { API_BASE_URL } from '../../../services/api-client';
 import { getFreshAuthHeaders } from '../../../services/projects-api';
 
@@ -59,6 +64,8 @@ export const OwnerClientsPage: React.FC = () => {
   // Deletion modal state
   const [deleteTarget, setDeleteTarget] = useState<ClientUser | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [briefs, setBriefs] = useState<Record<string, ProjectBrief>>({});
+  const [briefFor, setBriefFor] = useState<ClientUser | null>(null);
 
   const loadPending = async (forceSync = false) => {
     setLoadingPending(true);
@@ -127,6 +134,9 @@ export const OwnerClientsPage: React.FC = () => {
 
   useEffect(() => {
     loadAll(true);
+    fetchAllBriefs()
+      .then((list) => setBriefs(Object.fromEntries(list.map(({ userId, ...b }) => [userId, b]))))
+      .catch(() => {});
   }, []);
 
   const handleActivate = async (userId: string, email: string) => {
@@ -332,7 +342,7 @@ export const OwnerClientsPage: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-sm text-[var(--text)]">{user.name || user.email}</span>
-                      <Badge variant="warning" size="sm">Pending Admin Review</Badge>
+                      <Badge variant="warning" size="sm">Waiting for approval</Badge>
                     </div>
                     <p className="text-xs text-[var(--muted-text)] mt-0.5">
                       {user.email} {user.date ? `• Registered ${user.date}` : ''}
@@ -354,7 +364,7 @@ export const OwnerClientsPage: React.FC = () => {
                       onClick={() => handleActivate(user.id, user.email)}
                       leftIcon={<Check className="w-4 h-4" />}
                     >
-                      Activate Account
+                      Approve
                     </Button>
                   </div>
                 </div>
@@ -486,7 +496,17 @@ export const OwnerClientsPage: React.FC = () => {
                     </div>
 
                     {/* Management Actions */}
-                    <div className="flex items-center gap-2 shrink-0 self-end lg:self-center">
+                    <div className="flex items-center gap-2 shrink-0 self-end lg:self-center flex-wrap justify-end">
+                      {briefs[client.id] && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setBriefFor(client)}
+                          leftIcon={<FileText className="w-3.5 h-3.5 text-[var(--primary-link)]" />}
+                        >
+                          Project brief
+                        </Button>
+                      )}
                       {isActive ? (
                         <Button
                           variant="outline"
@@ -580,6 +600,53 @@ export const OwnerClientsPage: React.FC = () => {
           </div>
         </div>
       )}
+      <Dialog
+        open={!!briefFor}
+        onOpenChange={(open) => !open && setBriefFor(null)}
+        title={briefFor ? `Project brief from ${briefFor.name || briefFor.email}` : 'Project brief'}
+        description={briefFor && briefs[briefFor.id] ? `Sent ${new Date(briefs[briefFor.id].updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : undefined}
+      >
+        {briefFor && briefs[briefFor.id] && (
+          <BriefDetails brief={briefs[briefFor.id]} />
+        )}
+      </Dialog>
     </div>
   );
 };
+
+const BriefDetails: React.FC<{ brief: ProjectBrief }> = ({ brief }) => (
+  <div className="space-y-4 text-left">
+    <div>
+      <Badge variant="accent" size="sm">{brief.projectType}</Badge>
+    </div>
+    <div>
+      <p className="text-xs font-semibold text-[var(--muted-text)] mb-1">What they need</p>
+      <p className="text-sm text-[var(--text)] whitespace-pre-line">{brief.goals}</p>
+    </div>
+    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <div>
+        <dt className="text-xs font-semibold text-[var(--muted-text)]">Budget</dt>
+        <dd className="text-[var(--text)]">{brief.budget || 'Not given'}</dd>
+      </div>
+      <div>
+        <dt className="text-xs font-semibold text-[var(--muted-text)]">Timeline</dt>
+        <dd className="text-[var(--text)]">{brief.timeline || 'Not given'}</dd>
+      </div>
+      <div>
+        <dt className="text-xs font-semibold text-[var(--muted-text)]">Current website</dt>
+        <dd className="text-[var(--text)] break-all">
+          {brief.currentWebsite ? (
+            <a href={brief.currentWebsite} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-link)] underline">
+              {brief.currentWebsite.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+            </a>
+          ) : (
+            'None'
+          )}
+        </dd>
+      </div>
+    </dl>
+    <Link to="/admin/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-link)]">
+      Set up their project <ArrowRight className="w-4 h-4" />
+    </Link>
+  </div>
+);

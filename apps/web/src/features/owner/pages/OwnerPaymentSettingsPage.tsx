@@ -5,6 +5,7 @@ import { Button } from '../../../components/ui/Button';
 import { Spinner } from '../../../components/ui/Spinner';
 import { fetchOwnerPaymentSettings, saveOwnerPaymentSettings } from '../../../services/invoices-api';
 import type { BankAccountDetails, PaymentSettings } from '../../../services/invoices-api';
+import { EmailDeliveryCard } from '../components/EmailDeliveryCard';
 import { CheckCircle2, CreditCard, Landmark, Plus, Trash2 } from 'lucide-react';
 
 const inputClass =
@@ -68,9 +69,9 @@ export const OwnerPaymentSettingsPage: React.FC = () => {
     <div className="space-y-6 text-left max-w-4xl">
       <PageHeader
         eyebrow="Business"
-        title="Payment"
-        highlight="details"
-        description="Clients see these accounts when they pay an invoice by direct transfer. You confirm each payment when it arrives."
+        title="Portal"
+        highlight="settings"
+        description="Your bank details for direct transfers, and the emails the portal sends."
       />
 
       {!settings && !error ? (
@@ -163,6 +164,7 @@ export const OwnerPaymentSettingsPage: React.FC = () => {
           </div>
         </form>
       )}
+      <EmailDeliveryCard />
     </div>
   );
 };

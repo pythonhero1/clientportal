@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 export interface PortalEmail {
   to: string;
@@ -46,37 +46,69 @@ export function renderEmail(email: PortalEmail): { html: string; text: string } 
  * EMAIL_FROM are set. Without them it does nothing, so the portal works unchanged.
  */
 @Injectable()
-export class EmailService {
+export class EmailService implements OnModuleInit {
   private readonly logger = new Logger(EmailService.name);
+
+  onModuleInit() {
+    if (process.env.NODE_ENV === 'test') return;
+    const s = this.status();
+    this.logger.log(s.configured ? `Email delivery is on (from ${s.from})` : 'Email delivery is off: RESEND_API_KEY or EMAIL_FROM is not set');
+  }
 
   isConfigured(): boolean {
     return !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
   }
 
+  /** Non-secret facts about the email setup, for the admin's settings page. */
+  status() {
+    return {
+      configured: this.isConfigured(),
+      hasApiKey: !!process.env.RESEND_API_KEY,
+      from: process.env.EMAIL_FROM || null,
+      replyTo: process.env.EMAIL_REPLY_TO || null,
+    };
+  }
+
   async send(email: PortalEmail): Promise<boolean> {
-    if (!this.isConfigured() || !email.to) return false;
+    return (await this.sendDetailed(email)).ok;
+  }
+
+  /** Sends an email and reports why it failed, so the admin can fix the setup. */
+  async sendDetailed(email: PortalEmail): Promise<{ ok: boolean; error?: string }> {
+    if (!this.isConfigured()) {
+      const missing = [!process.env.RESEND_API_KEY && 'RESEND_API_KEY', !process.env.EMAIL_FROM && 'EMAIL_FROM'].filter(Boolean);
+      return { ok: false, error: `Email is switched off: ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set on the API server.` };
+    }
+    if (!email.to) return { ok: false, error: 'No recipient address.' };
     const { html, text } = renderEmail(email);
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM,
+          from: process.env.EMAIL_FROM!.trim(),
           to: [email.to],
           subject: email.subject,
           html,
           text,
-          ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}),
+          ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO.trim() } : {}),
         }),
+        signal: AbortSignal.timeout(15000),
       });
       if (!res.ok) {
-        this.logger.warn(`Email not sent (${res.status}): ${(await res.text()).slice(0, 200)}`);
-        return false;
+        const body = (await res.text()).slice(0, 300);
+        let detail = body;
+        try {
+          detail = JSON.parse(body)?.message || body;
+        } catch {}
+        this.logger.warn(`Email "${email.subject}" not sent (${res.status}): ${body}`);
+        return { ok: false, error: `Resend refused the email (${res.status}): ${detail}` };
       }
-      return true;
+      this.logger.log(`Email "${email.subject}" sent`);
+      return { ok: true };
     } catch (err: any) {
-      this.logger.warn(`Email not sent: ${err?.message || err}`);
-      return false;
+      this.logger.warn(`Email "${email.subject}" not sent: ${err?.message || err}`);
+      return { ok: false, error: `Couldn’t reach Resend: ${err?.message || err}` };
     }
   }
 }

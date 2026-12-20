@@ -60,7 +60,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       '/admin/projects': 'Projects',
       '/admin/files': 'Deliverables',
       '/admin/invoices': 'Billing & Invoices',
-      '/admin/settings/payments': 'Payment details',
+      '/admin/settings/payments': 'Settings',
       '/admin/websites': 'Website care',
       '/admin/support': 'Support queue',
       '/admin/meetings': 'Meetings',

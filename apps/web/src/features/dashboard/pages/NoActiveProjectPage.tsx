@@ -5,13 +5,13 @@ import { useCurrentUser } from '../../../services/session';
 
 const NEXT_STEPS = [
   {
-    to: '/onboarding/questionnaire',
+    to: '/onboarding?brief=1',
     icon: ClipboardList,
-    title: 'Fill in the project brief',
-    text: 'Tell Stephen about your goals, audience and timeline.',
+    title: 'Tell Stephen about your project',
+    text: 'A 3-minute brief: what you need, your budget and timeline.',
   },
+  { to: '/meetings?book=1', icon: CalendarDays, title: 'Book a discovery call', text: 'Talk through your brief together.' },
   { to: '/messages', icon: MessageSquare, title: 'Send a message', text: 'Ask anything before your project starts.' },
-  { to: '/meetings?book=1', icon: CalendarDays, title: 'Book a discovery call', text: 'Talk through the scope together.' },
 ];
 
 export const NoActiveProjectPage: React.FC = () => {
@@ -30,6 +30,9 @@ export const NoActiveProjectPage: React.FC = () => {
           <p className="mt-3 text-[0.9375rem] text-[var(--muted-text)]">
             Stephen will open your project workspace once the scope is agreed. Until then, these steps help things move quickly.
           </p>
+          <Link to="/onboarding" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary-link)]">
+            See your getting-started checklist <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </section>
 

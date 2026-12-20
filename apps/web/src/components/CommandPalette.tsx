@@ -39,7 +39,7 @@ const ADMIN_PAGES: PaletteItem[] = [
   { id: 'p-meetings', label: 'Meetings', to: '/admin/meetings', group: 'Go to', keywords: 'calls' },
   { id: 'p-websites', label: 'Website care', to: '/admin/websites', group: 'Go to', keywords: 'uptime ssl speed monitoring' },
   { id: 'p-invoices', label: 'Invoices', to: '/admin/invoices', group: 'Go to', keywords: 'billing payments' },
-  { id: 'p-payments', label: 'Payment details', to: '/admin/settings/payments', group: 'Go to', keywords: 'bank account' },
+  { id: 'p-payments', label: 'Settings', to: '/admin/settings/payments', group: 'Go to', keywords: 'payment details bank account email test' },
   { id: 'p-support', label: 'Support queue', to: '/admin/support', group: 'Go to', keywords: 'tickets help articles' },
   { id: 'p-notifications', label: 'Notifications', to: '/admin/notifications', group: 'Go to' },
   { id: 'a-invoice', label: 'Create an invoice', to: '/admin/invoices', group: 'Actions', keywords: 'bill' },

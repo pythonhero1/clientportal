@@ -228,3 +228,13 @@ async function ownerSettingsCall<T>(path: string, init: RequestInit = {}): Promi
 export const fetchSavedReplies = () => ownerSettingsCall<SavedReply[]>('saved-replies');
 export const saveSavedReplies = (replies: SavedReply[]) =>
   ownerSettingsCall<SavedReply[]>('saved-replies', { method: 'PUT', body: JSON.stringify({ replies }) });
+
+export interface EmailStatus {
+  configured: boolean;
+  hasApiKey: boolean;
+  from: string | null;
+  replyTo: string | null;
+}
+
+export const fetchEmailStatus = () => ownerSettingsCall<EmailStatus>('email');
+export const sendTestEmail = () => ownerSettingsCall<{ ok: boolean; error?: string }>('email/test', { method: 'POST' });

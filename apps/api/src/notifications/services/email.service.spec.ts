@@ -54,3 +54,31 @@ describe('portal emails', () => {
     expect(await svc.send({ to: 'a@b.co', subject: 'Hello', title: 't', message: 'm' })).toBe(false);
   });
 });
+
+describe('EmailService.sendDetailed', () => {
+  const env = { ...process.env };
+  afterEach(() => {
+    process.env = { ...env };
+    vi.restoreAllMocks();
+  });
+
+  it('explains which setting is missing', async () => {
+    delete process.env.RESEND_API_KEY;
+    process.env.EMAIL_FROM = 'Portal <p@example.com>';
+    const r = await new EmailService().sendDetailed({ to: 'a@example.com', subject: 's', title: 't', message: 'm' });
+    expect(r).toEqual({ ok: false, error: expect.stringContaining('RESEND_API_KEY') });
+  });
+
+  it('passes on Resend’s reason when it refuses', async () => {
+    process.env.RESEND_API_KEY = 'k';
+    process.env.EMAIL_FROM = 'Portal <p@example.com>';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 403,
+      text: async () => JSON.stringify({ message: 'The example.com domain is not verified.' }),
+    } as any);
+    const r = await new EmailService().sendDetailed({ to: 'a@example.com', subject: 's', title: 't', message: 'm' });
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('domain is not verified');
+  });
+});
