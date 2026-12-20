@@ -172,7 +172,7 @@ export class InvoicesService {
         title: `New invoice ${issued.invoiceNumber}`,
         message: `${issued.currency} ${Number(issued.totalAmount).toFixed(2)} for ${issued.project?.name || 'your project'}, due ${new Date(issued.dueDate).toDateString()}.`,
         link: '/invoices',
-      });
+      }, NotificationType.INVOICE_ISSUED);
     }
     return issued;
   }
@@ -548,10 +548,14 @@ export class InvoicesService {
     };
   }
 
-  private async notifyClient(clientId: string, n: { title: string; message: string; link: string }) {
+  private async notifyClient(
+    clientId: string,
+    n: { title: string; message: string; link: string },
+    type: NotificationType = NotificationType.PAYMENT_CONFIRMED,
+  ) {
     if (!this.notifications) return;
     try {
-      await this.notifications.createNotification(clientId, { type: NotificationType.PAYMENT_CONFIRMED, ...n });
+      await this.notifications.createNotification(clientId, { type, ...n });
     } catch {
       /* a notification failure must never undo a payment */
     }
@@ -596,7 +600,7 @@ export class InvoicesService {
 
     const updatedNotes = invoice.notes ? `${invoice.notes}\n[CANCELLED]: ${reason}` : `[CANCELLED]: ${reason}`;
 
-    return this.prisma.invoice.update({
+    const cancelled: any = await this.prisma.invoice.update({
       where: { id: invoiceId },
       data: {
         status: InvoiceStatus.CANCELLED,
@@ -609,6 +613,18 @@ export class InvoicesService {
         payments: true,
       },
     });
+
+    // Drafts were never sent, so the client doesn't need to hear about them.
+    if (invoice.clientId && invoice.status !== InvoiceStatus.DRAFT) {
+      await this.notifyClient(invoice.clientId, {
+        title: `Invoice ${invoice.invoiceNumber || ''} cancelled`.replace('  ', ' '),
+        message: reason?.trim()
+          ? `You don't need to pay this invoice. Reason: ${reason.trim().slice(0, 300)}`
+          : "You don't need to pay this invoice.",
+        link: '/invoices',
+      }, NotificationType.INVOICE_ISSUED);
+    }
+    return cancelled;
   }
 
   /**

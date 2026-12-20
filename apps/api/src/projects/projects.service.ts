@@ -194,7 +194,7 @@ export class ProjectsService {
       };
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       // 1. Create project record
       const project = await tx.project.create({
         data: {
@@ -268,6 +268,17 @@ export class ProjectsService {
 
       return project;
     });
+
+    await this.notifications
+      ?.notifyProjectClients(created.id, {
+        type: NotificationType.SYSTEM_ALERT,
+        title: `Your project workspace is ready: ${created.name}`,
+        message: 'Stephen has set up your project. Finish the getting-started steps so work can begin.',
+        link: '/onboarding',
+        data: { projectId: created.id, ctaLabel: 'See your next steps' },
+      })
+      .catch(() => {});
+    return created;
   }
 
   async updateProject(projectId: string, dto: UpdateProjectDto, ownerId: string) {

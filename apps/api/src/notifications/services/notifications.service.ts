@@ -7,6 +7,11 @@ import { NotificationFilterDto } from '../dto/notification-filter.dto.js';
 import { SubscribePushDto } from '../dto/subscribe-push.dto.js';
 import { NotificationType } from '@prisma/client';
 
+export interface NotifyOptions {
+  /** Set to false to skip the email for this notification. */
+  email?: boolean;
+}
+
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
@@ -17,7 +22,8 @@ export class NotificationsService {
     @Optional() private readonly email?: EmailService,
   ) {}
 
-  async createNotification(userId: string, dto: CreateNotificationDto) {
+  /** `opts.email: false` keeps a notification in the portal only (e.g. alerts about your own actions). */
+  async createNotification(userId: string, dto: CreateNotificationDto, opts: NotifyOptions = {}) {
     if (!process.env.DATABASE_URL) {
       return {
         id: 'mock_notif_' + Date.now(),
@@ -107,7 +113,7 @@ export class NotificationsService {
 
     // 2. Email (only when the inbox entry is created). Sent in the background so a slow mail
     //    provider never delays the action that caused it; chat messages are throttled.
-    if (this.email?.isConfigured() && (dto.type === NotificationType.SYSTEM_ALERT || (allowEmail && allowInApp))) {
+    if (opts.email !== false && this.email?.isConfigured() && (dto.type === NotificationType.SYSTEM_ALERT || (allowEmail && allowInApp))) {
       if (!isMessage || this.takeMessageEmailSlot(userId)) {
         void this.sendEmail(userId, dto).catch(() => {});
       }
@@ -146,12 +152,25 @@ export class NotificationsService {
       title: dto.title,
       message: dto.message,
       link: dto.link,
+      ctaLabel: typeof dto.data?.ctaLabel === 'string' ? dto.data.ctaLabel : undefined,
     });
   }
 
-  async createNotificationForOwner(dto: CreateNotificationDto) {
+  /** Notifies every client on a project (never the admin). Failures are swallowed. */
+  async notifyProjectClients(projectId: string, dto: CreateNotificationDto, opts: NotifyOptions = {}) {
+    if (!process.env.DATABASE_URL) return;
+    const members = await this.prisma.projectMembership.findMany({
+      where: { projectId, user: { role: 'Client', status: 'ACTIVE' } },
+      select: { userId: true },
+    });
+    for (const m of members) {
+      await this.createNotification(m.userId, dto, opts).catch(() => {});
+    }
+  }
+
+  async createNotificationForOwner(dto: CreateNotificationDto, opts: NotifyOptions = {}) {
     if (!process.env.DATABASE_URL) {
-      return this.createNotification('owner_default', dto);
+      return this.createNotification('owner_default', dto, opts);
     }
 
     const adminEmail = (
@@ -170,7 +189,7 @@ export class NotificationsService {
       return null;
     }
 
-    return this.createNotification(owner.id, dto);
+    return this.createNotification(owner.id, dto, opts);
   }
 
   async getUserNotifications(userId: string, filter: NotificationFilterDto) {

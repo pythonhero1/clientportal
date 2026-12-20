@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
+import { Injectable, NotFoundException, ForbiddenException, Optional } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateMilestoneDto } from '../dto/create-milestone.dto.js';
 import { UpdateMilestoneDto } from '../dto/update-milestone.dto.js';
@@ -6,7 +8,10 @@ import { AuthenticatedUser } from '../../auth/decorators/current-user.decorator.
 
 @Injectable()
 export class MilestonesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private notifications?: NotificationsService,
+  ) {}
 
   async getMilestonesForProject(projectId: string) {
     if (!process.env.DATABASE_URL) {
@@ -113,7 +118,7 @@ export class MilestonesService {
       throw new NotFoundException('Milestone not found for this project.');
     }
 
-    return this.prisma.milestone.update({
+    const updated = await this.prisma.milestone.update({
       where: { id: milestoneId },
       data: {
         title: dto.title,
@@ -123,6 +128,21 @@ export class MilestonesService {
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
       },
     });
+
+    if (dto.status && dto.status !== existing.status) {
+      const copy: Record<string, { title: string; message: string }> = {
+        IN_PROGRESS: { title: `Started: ${updated.title}`, message: 'Stephen has started work on this stage of your project.' },
+        AWAITING_REVIEW: { title: `Ready for your review: ${updated.title}`, message: 'This stage is ready. Please take a look and approve it, or send Stephen your feedback.' },
+        APPROVED: { title: `Completed: ${updated.title}`, message: 'This stage of your project is complete.' },
+      };
+      const n = copy[dto.status as string];
+      if (n) {
+        await this.notifications
+          ?.notifyProjectClients(projectId, { type: NotificationType.MILESTONE_UPDATED, ...n, link: `/projects/${projectId}`, data: { projectId, milestoneId } })
+          .catch(() => {});
+      }
+    }
+    return updated;
   }
 
   async approveMilestone(projectId: string, milestoneId: string, user: AuthenticatedUser) {
@@ -155,7 +175,7 @@ export class MilestonesService {
       throw new NotFoundException('Milestone not found for this project.');
     }
 
-    return this.prisma.milestone.update({
+    const approved = await this.prisma.milestone.update({
       where: { id: milestoneId },
       data: {
         status: 'APPROVED',
@@ -163,6 +183,19 @@ export class MilestonesService {
         approvedById: user.id,
       },
     });
+
+    if (user.role !== 'Owner') {
+      await this.notifications
+        ?.createNotificationForOwner({
+          type: NotificationType.MILESTONE_UPDATED,
+          title: `${user.name || user.email} approved “${approved.title}”`,
+          message: 'Your client signed off this stage of the project.',
+          link: `/admin/projects/${projectId}`,
+          data: { projectId, milestoneId },
+        })
+        .catch(() => {});
+    }
+    return approved;
   }
 
   async deleteMilestone(projectId: string, milestoneId: string) {

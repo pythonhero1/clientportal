@@ -1,3 +1,4 @@
+import { EmailService } from '../notifications/services/email.service.js';
 import { Injectable, NotFoundException, BadRequestException, Logger, Optional } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
 import { NotificationsService } from '../notifications/services/notifications.service.js';
@@ -19,6 +20,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly email?: EmailService,
   ) {
     const secretKey = (
       process.env.CLERK_SECRET_KEY ||
@@ -493,13 +495,22 @@ export class UsersService {
     });
 
     if (this.notifications && user.status !== 'ACTIVE') {
+      const restored = user.status === 'SUSPENDED' || user.status === 'REJECTED';
       await this.notifications
-        .createNotification(userId, {
-          type: NotificationType.SYSTEM_ALERT,
-          title: 'Your portal account is approved',
-          message: 'Welcome! You can now sign in to see your projects, share files, message Stephen and book calls.',
-          link: '/overview',
-        })
+        .createNotification(userId, restored
+          ? {
+              type: NotificationType.SYSTEM_ALERT,
+              title: 'Your portal access is restored',
+              message: 'Welcome back! You can sign in to your client portal again.',
+              link: '/overview',
+            }
+          : {
+              type: NotificationType.SYSTEM_ALERT,
+              title: 'Your portal account is approved',
+              message: 'Welcome! Sign in to get started: tell Stephen about your project, book a free discovery call, and follow every step in one place.',
+              link: '/onboarding',
+              data: { ctaLabel: 'Get started' },
+            })
         .catch(() => {});
     }
 
@@ -640,6 +651,15 @@ export class UsersService {
       });
     }
 
+    if (user.status === 'ACTIVE') {
+      this.sendAccountEmail(user.email, {
+        subject: 'Your client portal access is paused',
+        title: 'Your portal access is paused',
+        message: 'Your access to Oderinde Stephen’s client portal has been paused, so you won’t be able to sign in for now. If you have questions or think this is a mistake, just reply to this email.',
+        link: 'https://oderindestephen.com',
+      });
+    }
+
     return { id: updatedUser.id, status: updatedUser.status };
   }
 
@@ -658,6 +678,15 @@ export class UsersService {
 
     if (user.role === 'Owner' || user.email.toLowerCase() === 'stephenoderinde@gmail.com') {
       throw new BadRequestException('Cannot delete the primary administrator account.');
+    }
+
+    if (user.status === 'ACTIVE') {
+      this.sendAccountEmail(user.email, {
+        subject: 'Your client portal account has been closed',
+        title: 'Your portal account is closed',
+        message: 'Your account on Oderinde Stephen’s client portal has been closed and you can no longer sign in. If you have questions or need copies of anything, just reply to this email.',
+        link: 'https://oderindestephen.com',
+      });
     }
 
     // 1. Delete from Clerk if registered in Clerk
@@ -751,7 +780,27 @@ export class UsersService {
       });
     }
 
+    if (user.status === 'PENDING_APPROVAL') {
+      this.sendAccountEmail(user.email, {
+        subject: 'About your client portal sign-up',
+        title: 'Your sign-up wasn’t approved',
+        message: 'Thanks for signing up to Oderinde Stephen’s client portal. The portal is for current clients, so your account wasn’t approved this time. If you’d like to work together or think this is a mistake, just reply to this email.',
+        link: 'https://oderindestephen.com',
+      });
+    }
+
     return { id: updatedUser.id, status: updatedUser.status };
+  }
+
+  /**
+   * Emails someone about a change to their account. Sent directly (not as a portal notification)
+   * because they may no longer be able to sign in. Never blocks the admin action.
+   */
+  private sendAccountEmail(to: string, email: { subject: string; title: string; message: string; link?: string }) {
+    if (!this.email?.isConfigured() || !to) return;
+    void this.email
+      .send({ to, ...email, accountNotice: true, ctaLabel: 'Visit oderindestephen.com' })
+      .catch(() => {});
   }
 
   async createInvitation(

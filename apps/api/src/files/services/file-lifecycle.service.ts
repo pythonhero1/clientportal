@@ -134,7 +134,7 @@ export class FileLifecycleService {
         message: `File "${file.name}" was soft-deleted by ${user.email}. Recovery window expires on ${expiresAt.toISOString()}.`,
         link: '/owner/files',
         data: { fileId: file.id, projectId: file.projectId, fileName: file.name, expiresAt: expiresAt.toISOString() },
-      });
+      }, { email: false });
     }
 
     await this.prisma.auditLog.create({
@@ -201,7 +201,7 @@ export class FileLifecycleService {
         message: `File "${file.name}" was restored by ${user.email}.`,
         link: '/owner/files',
         data: { fileId: file.id, projectId: file.projectId, fileName: file.name },
-      });
+      }, { email: false });
     }
 
     await this.prisma.auditLog.create({
@@ -266,7 +266,7 @@ export class FileLifecycleService {
         message: `File "${file.name}" was permanently purged by ${user.email}. ${keysToDelete.length} storage objects deleted.`,
         link: '/owner/files',
         data: { fileId: file.id, projectId: file.projectId, fileName: file.name, purgedKeysCount: keysToDelete.length },
-      });
+      }, { email: false });
     }
 
     // 4. Log permanent deletion audit

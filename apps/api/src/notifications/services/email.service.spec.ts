@@ -82,3 +82,16 @@ describe('EmailService.sendDetailed', () => {
     expect(r.error).toContain('domain is not verified');
   });
 });
+
+describe('account notice emails', () => {
+  it('may link to the main website but nowhere else outside the portal', () => {
+    expect(portalUrl('https://oderindestephen.com')).toBe('https://oderindestephen.com');
+    expect(portalUrl('https://oderindestephen.com.evil.io/x')).not.toContain('evil');
+  });
+
+  it('leaves out the email-preferences footer', () => {
+    const { html, text } = renderEmail({ to: 'a@example.com', subject: 's', title: 'Paused', message: 'm', accountNotice: true });
+    expect(html).toContain('change to your account');
+    expect(text).not.toContain('Manage email preferences');
+  });
+});

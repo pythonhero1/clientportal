@@ -1,11 +1,16 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
+import { NotificationType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UpdateOnboardingStepDto } from '../dto/update-onboarding-step.dto.js';
 import { CredentialStatusDto } from '../dto/credential-status.dto.js';
 
 @Injectable()
 export class OnboardingService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private notifications?: NotificationsService,
+  ) {}
 
   /** Pass the caller's transaction client so the steps see a project created in the same transaction. */
   async initializeSteps(projectId: string, db: Pick<PrismaService, 'onboardingStep'> = this.prisma) {
@@ -168,7 +173,7 @@ export class OnboardingService {
       };
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const approved = await this.prisma.$transaction(async (tx) => {
       // 1. Update Project status to ACTIVE
       const project = await tx.project.update({
         where: { id: projectId },
@@ -217,6 +222,19 @@ export class OnboardingService {
 
       return project;
     });
+
+    await this.notifications
+      ?.notifyProjectClients(projectId, {
+        type: NotificationType.MILESTONE_UPDATED,
+        title: `Kickoff confirmed: ${approved.name}`,
+        message: notes?.trim()
+          ? `Work on your project has started. Stephen's note: ${notes.trim().slice(0, 300)}`
+          : 'Work on your project has started. You can follow progress, milestones and updates in your portal.',
+        link: `/projects/${projectId}`,
+        data: { projectId },
+      })
+      .catch(() => {});
+    return approved;
   }
 }
 

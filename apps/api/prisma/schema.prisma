@@ -530,6 +530,9 @@ model Invoice {
   amountPaid    Decimal         @default(0.00) @db.Decimal(12, 2)
   dueDate       DateTime
   issuedAt      DateTime?
+  /// When the "due soon" reminder and the overdue notice were emailed (each is sent once).
+  reminderSentAt      DateTime?
+  overdueNoticeSentAt DateTime?
   paidAt        DateTime?
   notes         String?         @db.Text
   pdfStorageKey String?

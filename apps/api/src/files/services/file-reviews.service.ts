@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthenticatedUser } from '../../auth/decorators/current-user.decorator.js';
-import { VersionReviewStatus } from '@prisma/client';
+import { NotificationType, VersionReviewStatus } from '@prisma/client';
 
 @Injectable()
 export class FileReviewsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private notifications?: NotificationsService,
+  ) {}
 
   /**
    * Adds feedback comment attached strictly to a specific FileVersion.
@@ -72,6 +76,32 @@ export class FileReviewsService {
         },
       },
     });
+
+    const preview = comment.content.length > 200 ? `${comment.content.slice(0, 200)}…` : comment.content;
+    const projectId = version.file.projectId;
+    if (user.role === 'Owner') {
+      if (version.file.visibility !== 'INTERNAL') {
+        await this.notifications
+          ?.notifyProjectClients(projectId, {
+            type: NotificationType.FILE_CHANGES_REQUESTED,
+            title: `Stephen commented on ${version.file.name}`,
+            message: preview,
+            link: `/files?projectId=${projectId}`,
+            data: { projectId, fileId: version.fileId },
+          })
+          .catch(() => {});
+      }
+    } else {
+      await this.notifications
+        ?.createNotificationForOwner({
+          type: NotificationType.FILE_CHANGES_REQUESTED,
+          title: `Feedback on ${version.file.name} from ${user.name || user.email}`,
+          message: preview,
+          link: '/admin/files',
+          data: { projectId, fileId: version.fileId },
+        })
+        .catch(() => {});
+    }
 
     return comment;
   }
@@ -144,6 +174,18 @@ export class FileReviewsService {
         },
       },
     });
+
+    if (user.role !== 'Owner') {
+      await this.notifications
+        ?.createNotificationForOwner({
+          type: NotificationType.FILE_APPROVED,
+          title: `${user.name || user.email} approved ${version.file.name}`,
+          message: notes?.trim() ? `Their note: ${notes.trim().slice(0, 200)}` : `Version ${version.versionNumber} was approved.`,
+          link: '/admin/files',
+          data: { projectId: version.file.projectId, fileId: version.fileId },
+        })
+        .catch(() => {});
+    }
 
     return updated;
   }

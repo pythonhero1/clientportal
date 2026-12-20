@@ -1,9 +1,12 @@
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
+import { NotificationType } from '@prisma/client';
 import {
   Injectable,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { StorageService } from './storage.service.js';
@@ -27,6 +30,7 @@ export class FilesService {
     private prisma: PrismaService,
     private storageService: StorageService,
     private quarantineService: QuarantineService,
+    @Optional() private notifications?: NotificationsService,
   ) {}
 
   /**
@@ -406,6 +410,7 @@ export class FilesService {
       },
     });
 
+    await this.notifyUpload(projectId, user, version.file, version.versionNumber).catch(() => {});
     return finalizedVersion;
   }
 
@@ -482,5 +487,34 @@ export class FilesService {
    */
   private getMockFiles(projectId: string, user: AuthenticatedUser, category?: FileCategory) {
     return [];
+  }
+
+  /** Tells the other side a file is ready: clients for Stephen's uploads, Stephen for a client's. */
+  private async notifyUpload(
+    projectId: string,
+    user: AuthenticatedUser,
+    file: { id: string; name: string; visibility: FileVisibility },
+    versionNumber: number,
+  ) {
+    if (!this.notifications) return;
+    const label = versionNumber > 1 ? `${file.name} (version ${versionNumber})` : file.name;
+    if (user.role === 'Owner') {
+      if (file.visibility === FileVisibility.INTERNAL) return;
+      await this.notifications.notifyProjectClients(projectId, {
+        type: NotificationType.FILE_DELIVERABLE_UPLOADED,
+        title: `New file to review: ${label}`,
+        message: 'Stephen shared a file with you. Take a look and approve it, or leave feedback.',
+        link: `/files?projectId=${projectId}`,
+        data: { projectId, fileId: file.id, ctaLabel: 'Review the file' },
+      });
+    } else {
+      await this.notifications.createNotificationForOwner({
+        type: NotificationType.FILE_DELIVERABLE_UPLOADED,
+        title: `${user.name || user.email} uploaded ${label}`,
+        message: 'A client uploaded a file to their project.',
+        link: '/admin/files',
+        data: { projectId, fileId: file.id },
+      });
+    }
   }
 }
